@@ -3,6 +3,7 @@
 // to review later. Lessons live in Supabase per user, so they follow the account.
 
 import { supabase } from './supabase.js';
+import { tokenize, glossFor } from './german-words.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,6 +12,8 @@ const state = {
   lang: 'german',
   query: '',
   lessons: null,
+  daily: null,
+  dailyLoaded: false,
   loading: false,
   error: '',
 };
@@ -54,6 +57,16 @@ async function loadLessons() {
   state.lessons = data || [];
 }
 
+async function loadDaily() {
+  const { data, error } = await supabase
+    .from('german_daily')
+    .select('day,title,sentences,audio_b64,audio_mime')
+    .order('day', { ascending: false })
+    .limit(1);
+  state.dailyLoaded = true;
+  state.daily = (!error && data && data.length) ? data[0] : null;
+}
+
 function matches(lesson, q) {
   if (!q) return true;
   const hay = [lesson.topic || '', lesson.note || '']
@@ -94,6 +107,10 @@ function render() {
     return;
   }
 
+  const dailyHost = el('div', 'daily-host');
+  view.appendChild(dailyHost);
+  renderDaily(dailyHost);
+
   const search = el('input', 'input res-search');
   search.type = 'search';
   search.placeholder = 'Search German words or topics';
@@ -109,6 +126,126 @@ function render() {
   renderList(listHost);
   if (state.loading) listHost.replaceChildren(el('p', 'muted small', 'Loading lessons…'));
   if (state.error) listHost.replaceChildren(el('p', 'muted small', 'Could not load lessons: ' + state.error));
+}
+
+let dailyAudio = null;
+
+function speakFallback(text) {
+  if (!('speechSynthesis' in window)) return false;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'de-DE';
+  u.rate = 0.92;
+  const voice = (speechSynthesis.getVoices() || []).find((v) => (v.lang || '').toLowerCase().indexOf('de') === 0);
+  if (voice) u.voice = voice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  return true;
+}
+
+function playGerman(text, note) {
+  const entry = state.daily;
+  if (entry && entry.audio_b64) {
+    if (!dailyAudio) {
+      const bytes = Uint8Array.from(atob(entry.audio_b64), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: entry.audio_mime || 'audio/wav' });
+      dailyAudio = new Audio(URL.createObjectURL(blob));
+    }
+    dailyAudio.currentTime = 0;
+    dailyAudio.play();
+    return;
+  }
+  if (!speakFallback(text)) note.textContent = 'This browser cannot play speech.';
+}
+
+function renderDaily(host) {
+  host.replaceChildren();
+  const entry = state.daily;
+  if (!entry) return;
+
+  const box = el('section', 'daily');
+  const head = el('div', 'daily-head');
+  head.appendChild(el('h3', 'daily-title', entry.title || 'Today in German'));
+  head.appendChild(el('span', 'muted small', fmtDay(entry.day)));
+  box.appendChild(head);
+
+  const note = el('p', 'daily-gloss muted small', 'Tap or hover a word for its literal English.');
+  const bar = el('div', 'daily-actions');
+
+  const play = el('button', 'chip chip-play', entry.audio_b64 ? '\u25B6 Play German' : '\u25B6 Play (device voice)');
+  play.type = 'button';
+  play.addEventListener('click', () => playGerman((entry.sentences || []).map((s) => s.de).join(' '), note));
+  bar.appendChild(play);
+
+  const toggle = el('button', 'chip', 'Show English');
+  toggle.type = 'button';
+  const enBox = el('div', 'daily-en');
+  enBox.hidden = true;
+  toggle.addEventListener('click', () => {
+    enBox.hidden = !enBox.hidden;
+    toggle.textContent = enBox.hidden ? 'Show English' : 'Hide English';
+  });
+  bar.appendChild(toggle);
+  box.appendChild(bar);
+
+  const de = el('div', 'daily-de');
+  const sentences = Array.isArray(entry.sentences) ? entry.sentences : [];
+  for (const s of sentences) {
+    const p = el('p', 'daily-sent');
+    for (const tok of tokenize(s.de || '')) {
+      if (/^[\p{L}\p{M}]/u.test(tok)) {
+        const w = el('span', 'w', tok);
+        const g = glossFor(tok);
+        w.tabIndex = 0;
+        const show = () => {
+          note.textContent = g ? tok + ' = ' + g + ' (word gloss)' : tok + ': not in the word list';
+        };
+        w.addEventListener('mouseenter', show);
+        w.addEventListener('focus', show);
+        w.addEventListener('click', show);
+        p.appendChild(w);
+      } else {
+        p.appendChild(document.createTextNode(tok));
+      }
+    }
+    const en = el('button', 'chip chip-en', 'EN');
+    en.type = 'button';
+    const enLine = el('span', 'sent-en muted small', s.en || '');
+    enLine.hidden = true;
+    en.addEventListener('click', () => {
+      enLine.hidden = !enLine.hidden;
+    });
+    p.appendChild(en);
+    p.appendChild(enLine);
+    de.appendChild(p);
+
+    const line = el('div', 'daily-en');
+    line.appendChild(el('span', '', s.en || ''));
+    enBox.appendChild(line);
+  }
+  box.appendChild(de);
+  box.appendChild(enBox);
+  box.appendChild(note);
+
+  const onSelect = () => {
+    const sel = window.getSelection ? String(window.getSelection()).trim() : '';
+    if (!sel) return;
+    const norm = sel.toLowerCase().replace(/\s+/g, ' ');
+    const exact = (entry.phrases || []).find((p) => (p.de || '').toLowerCase().replace(/\s+/g, ' ') === norm);
+    if (exact) {
+      note.textContent = exact.de + ' = ' + exact.en;
+      return;
+    }
+    const sentence = sentences.find((s) => (s.de || '').toLowerCase().replace(/\s+/g, ' ').indexOf(norm) !== -1);
+    if (sentence && norm.length > 3) {
+      note.textContent = sentence.de + ' = ' + sentence.en;
+      return;
+    }
+    note.textContent = 'No translation stored for that selection.';
+  };
+  de.addEventListener('mouseup', onSelect);
+  de.addEventListener('touchend', onSelect);
+
+  host.appendChild(box);
 }
 
 function renderList(host) {
@@ -163,6 +300,7 @@ async function refresh() {
   }
   if (!state.session) return gate(view);
   if (!state.lessons) await loadLessons();
+  if (!state.dailyLoaded) await loadDaily();
   render();
 }
 
@@ -173,5 +311,7 @@ window.addEventListener('gd:resources-show', () => {
 window.addEventListener('gd:auth', (event) => {
   state.session = event.detail && event.detail.session ? event.detail.session : null;
   state.lessons = null;
+  state.daily = null;
+  state.dailyLoaded = false;
   if (!$('view-resources').hidden) void refresh();
 });
