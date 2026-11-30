@@ -303,3 +303,5 @@ main { padding-bottom: 110px; }
 }
 .note-actions { display: flex; align-items: center; gap: 8px; }
 .note-actions .status { margin-left: auto; }
+
+.task-filter { margin: 0 0 18px; }

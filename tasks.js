@@ -11,6 +11,7 @@ const state = {
   tasks: null,
   notes: null,
   savingNoteId: null,
+  taskFilter: 'all',
 };
 
 // ---- View switch -------------------------------------------------------------
@@ -59,7 +60,7 @@ async function loadTasks() {
   view.replaceChildren(el('p', 'muted small', 'Loading tasks…'));
   const { data, error } = await supabase
     .from('tasks')
-    .select('id,slug,title,status,owner,description,next_step,links,questions,updates,sort,updated_at')
+    .select('id,slug,title,status,owner,category,description,next_step,links,questions,updates,sort,updated_at')
     .eq('user_id', state.session.user.id)
     .order('sort', { ascending: true });
   if (error) {
@@ -80,8 +81,24 @@ function renderTasks() {
     "Everything Instinct is carrying for you, in detail, so work can be picked up again even if its memory is wiped. Anything missing has a \"Questions for you\" line - answer it in chat and the task gets updated."));
   view.appendChild(head);
 
+  const bar = el('div', 'segmented task-filter');
+  for (const [key, label] of [['all', 'All'], ['study', 'Study'], ['work', 'Work']]) {
+    const b = el('button', 'seg' + (state.taskFilter === key ? ' active' : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      state.taskFilter = key;
+      renderTasks();
+    });
+    bar.appendChild(b);
+  }
+  view.appendChild(bar);
+
+  const visible = state.taskFilter === 'all'
+    ? state.tasks
+    : state.tasks.filter((t) => (t.category || 'work') === state.taskFilter);
+
   const groups = new Map();
-  for (const t of state.tasks) {
+  for (const t of visible) {
     if (!groups.has(t.status)) groups.set(t.status, []);
     groups.get(t.status).push(t);
   }
@@ -94,6 +111,9 @@ function renderTasks() {
     const items = groups.get(status);
     view.appendChild(el('h3', 'task-group-title', `${status} · ${items.length}`));
     for (const t of items) view.appendChild(taskCard(t));
+  }
+  if (!ordered.length) {
+    view.appendChild(el('p', 'muted small', 'No ' + state.taskFilter + ' tasks right now.'));
   }
 }
 
