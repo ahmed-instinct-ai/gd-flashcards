@@ -367,3 +367,46 @@ main { padding-bottom: 110px; }
 }
 .tag-work { background: #eef1f7; }
 .tag-study { background: #eef5ee; }
+
+/* ---- Tasks board (kanban) ---- */
+.task-subfilter { margin-top: -6px; }
+.board {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+  align-items: flex-start;
+  scroll-snap-type: x proximity;
+}
+.board-col {
+  flex: 0 0 300px;
+  background: color-mix(in srgb, var(--bg) 72%, #fff);
+  border: 1px solid var(--line, #e2ddd6);
+  border-radius: 14px;
+  padding: 12px;
+  scroll-snap-align: start;
+}
+[data-theme="dark"] .board-col { background: color-mix(in srgb, var(--bg) 80%, #fff 6%); }
+.board-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.board-col-count { margin-left: auto; font-weight: 500; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 9px; }
+.dot-in-progress { background: #2f9e5f; }
+.dot-waiting-on-ahmed { background: #d9911f; }
+.dot-scheduled { background: #3b7dd8; }
+.dot-parked { background: #9a958e; }
+.dot-done { background: #6f8a6f; }
+.board-col-body .task-card { margin-bottom: 8px; }
+.board-col-body .task-card:last-child { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .board { flex-direction: column; overflow-x: visible; }
+  .board-col { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
+}

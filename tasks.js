@@ -12,6 +12,8 @@ const state = {
   notes: null,
   savingNoteId: null,
   taskFilter: 'all',
+  areaFilter: 'all',
+  langFilter: 'all',
 };
 
 // ---- View switch -------------------------------------------------------------
@@ -61,7 +63,7 @@ async function loadTasks() {
   view.replaceChildren(el('p', 'muted small', 'Loading tasks…'));
   const { data, error } = await supabase
     .from('tasks')
-    .select('id,slug,title,status,owner,category,description,next_step,links,questions,updates,sort,updated_at')
+    .select('id,slug,title,status,owner,category,subject_area,language,description,next_step,links,questions,updates,sort,updated_at')
     .eq('user_id', state.session.user.id)
     .order('sort', { ascending: true });
   if (error) {
@@ -70,6 +72,17 @@ async function loadTasks() {
   }
   state.tasks = data || [];
   renderTasks();
+}
+
+function filterRow(options, current, onPick, extraClass) {
+  const bar = el('div', 'segmented task-filter' + (extraClass ? ' ' + extraClass : ''));
+  for (const [key, label] of options) {
+    const b = el('button', 'seg' + (current === key ? ' active' : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', () => onPick(key));
+    bar.appendChild(b);
+  }
+  return bar;
 }
 
 function renderTasks() {
@@ -82,40 +95,64 @@ function renderTasks() {
     "Everything Instinct is carrying for you, in detail, so work can be picked up again even if its memory is wiped. Anything missing has a \"Questions for you\" line - answer it in chat and the task gets updated."));
   view.appendChild(head);
 
-  const bar = el('div', 'segmented task-filter');
-  for (const [key, label] of [['all', 'All'], ['study', 'Study'], ['work', 'Work']]) {
-    const b = el('button', 'seg' + (state.taskFilter === key ? ' active' : ''), label);
-    b.type = 'button';
-    b.addEventListener('click', () => {
-      state.taskFilter = key;
-      renderTasks();
-    });
-    bar.appendChild(b);
-  }
-  view.appendChild(bar);
+  view.appendChild(filterRow([['all', 'All'], ['study', 'Study'], ['work', 'Work']], state.taskFilter, (key) => {
+    state.taskFilter = key;
+    if (key !== 'study') {
+      state.areaFilter = 'all';
+      state.langFilter = 'all';
+    }
+    renderTasks();
+  }));
 
-  const visible = state.taskFilter === 'all'
-    ? state.tasks
-    : state.tasks.filter((t) => (t.category || 'work') === state.taskFilter);
+  if (state.taskFilter === 'study') {
+    view.appendChild(filterRow(
+      [['all', 'All study'], ['languages', 'Languages'], ['school402', 'School 402']],
+      state.areaFilter,
+      (key) => {
+        state.areaFilter = key;
+        if (key !== 'languages') state.langFilter = 'all';
+        renderTasks();
+      },
+      'task-subfilter',
+    ));
+  }
 
-  const groups = new Map();
-  for (const t of visible) {
-    if (!groups.has(t.status)) groups.set(t.status, []);
-    groups.get(t.status).push(t);
+  if (state.taskFilter === 'study' && state.areaFilter === 'languages') {
+    view.appendChild(filterRow(
+      [['all', 'All languages'], ['english', 'English'], ['german', 'German']],
+      state.langFilter,
+      (key) => {
+        state.langFilter = key;
+        renderTasks();
+      },
+      'task-subfilter',
+    ));
   }
-  const ordered = [...groups.keys()].sort((a, b) => {
-    const ia = STATUS_ORDER.indexOf(a), ib = STATUS_ORDER.indexOf(b);
-    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-  });
 
-  for (const status of ordered) {
-    const items = groups.get(status);
-    view.appendChild(el('h3', 'task-group-title', `${status} · ${items.length}`));
-    for (const t of items) view.appendChild(taskCard(t));
+  let visible = state.tasks;
+  if (state.taskFilter !== 'all') visible = visible.filter((t) => (t.category || 'work') === state.taskFilter);
+  if (state.areaFilter !== 'all') visible = visible.filter((t) => (t.subject_area || '') === state.areaFilter);
+  if (state.langFilter !== 'all') visible = visible.filter((t) => (t.language || '') === state.langFilter);
+
+  const board = el('div', 'board');
+  const statuses = STATUS_ORDER.filter((s) => visible.some((t) => t.status === s));
+  for (const t of visible) if (!statuses.includes(t.status)) statuses.push(t.status);
+
+  for (const status of statuses) {
+    const items = visible.filter((t) => t.status === status);
+    const col = el('section', 'board-col');
+    const colHead = el('div', 'board-col-head');
+    colHead.appendChild(el('span', 'dot dot-' + status.replace(/[^a-z]/g, '-'), ''));
+    colHead.appendChild(el('span', 'board-col-title', status));
+    colHead.appendChild(el('span', 'board-col-count', String(items.length)));
+    col.appendChild(colHead);
+    const body = el('div', 'board-col-body');
+    for (const t of items) body.appendChild(taskCard(t));
+    col.appendChild(body);
+    board.appendChild(col);
   }
-  if (!ordered.length) {
-    view.appendChild(el('p', 'muted small', 'No ' + state.taskFilter + ' tasks right now.'));
-  }
+  view.appendChild(board);
+  if (!visible.length) view.appendChild(el('p', 'muted small', 'No tasks here yet.'));
 }
 
 function taskCard(t) {
