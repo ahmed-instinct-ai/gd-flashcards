@@ -295,6 +295,7 @@ async function addNote() {
 $('nav-flashcards').addEventListener('click', () => showView('flashcards'));
 $('nav-tasks').addEventListener('click', () => showView('tasks'));
 $('nav-status').addEventListener('click', () => showView('status'));
+$('nav-sessions').addEventListener('click', () => showView('sessions'));
 
 async function bootTasksAuth() {
   const { data } = await supabase.auth.getSession();
