@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f7f5f2" />
+<title>Growth &amp; Development flashcards</title>
+<link rel="stylesheet" href="./styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="topbar">
+    <span class="brand">G&amp;D flashcards</span>
+    <div class="topbar-actions">
+      <button id="theme-btn" class="btn btn-ghost btn-small" type="button">Dark mode</button>
+      <button id="auth-btn" class="btn btn-ghost btn-small" type="button">Sign in</button>
+    </div>
+  </div>
+
+  <main>
+    <section id="signin-note" class="note" hidden>
+      <p><strong>Sign in with Google</strong> to save your progress to your account and keep it on every device.</p>
+      <button id="signin-btn" class="btn btn-primary" type="button">Sign in with Google</button>
+      <p class="muted small">Without signing in, progress is saved only in this browser.</p>
+    </section>
+
+    <section id="account-bar" class="account" hidden>
+      <span id="account-email" class="muted small"></span>
+      <span id="save-status" class="status" aria-live="polite"></span>
+      <button id="signout-btn" class="btn btn-ghost btn-small" type="button">Sign out</button>
+    </section>
+
+    <section class="deck-picker">
+      <label class="label" for="deck-select">Deck</label>
+      <select id="deck-select" class="select"></select>
+      <p id="deck-stats" class="muted small"></p>
+    </section>
+
+    <section class="mode-row">
+      <div class="segmented" role="group" aria-label="Mode">
+        <button id="mode-study" class="seg active" type="button">Study</button>
+        <button id="mode-browse" class="seg" type="button">Browse all</button>
+      </div>
+      <button id="reset-btn" class="btn btn-ghost btn-small" type="button">Reset this deck</button>
+    </section>
+
+    <section id="card-area">
+      <button id="card" class="card" type="button" aria-live="polite">
+        <span id="card-side" class="card-side">Question</span>
+        <span id="card-text" class="card-text">Loading…</span>
+        <span id="card-meta" class="card-meta"></span>
+      </button>
+
+      <div class="actions">
+        <button id="show-btn" class="btn btn-primary btn-wide" type="button">Show answer</button>
+        <div id="rate-row" class="rate-row" hidden>
+          <button id="again-btn" class="btn btn-secondary" type="button">Again</button>
+          <button id="good-btn" class="btn btn-primary" type="button">Got it</button>
+        </div>
+        <div id="browse-row" class="browse-row" hidden>
+          <button id="prev-btn" class="btn btn-secondary" type="button">Previous</button>
+          <button id="next-btn" class="btn btn-secondary" type="button">Next</button>
+          <button id="shuffle-btn" class="btn btn-ghost" type="button">Shuffle</button>
+        </div>
+      </div>
+
+      <p id="empty-note" class="note" hidden>Nothing is due in this deck. Switch to <strong>Browse all</strong> to review the cards, or come back later.</p>
+    </section>
+
+    <footer class="footer">
+      <p class="muted small">Built from the six G&amp;D infographics (Dr. Mohamed Salah). Again brings a card back in 10 minutes; Got it moves it out 3 days, then 7, 14, 30, 60, 120, then doubles.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
