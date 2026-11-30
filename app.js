@@ -2,14 +2,8 @@
 // Progress is saved to Supabase (per Google account) when you are signed in,
 // and to this browser only when you are not.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { supabase } from './supabase.js';
 import { decks } from './data.js';
-
-// ---- Supabase project (safe to publish: the anon key is a public client key) ----
-const SUPABASE_URL = 'https://zrmvgatmafvvsvluquva.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_3TqjP3tZB4aH3HJGLffyEg_xJmGaX1g';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ---- Spaced repetition -------------------------------------------------------
 // Per card: n = right answers in a row, i = interval in days, d = due time (ms),

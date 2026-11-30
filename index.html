@@ -19,6 +19,7 @@
   </div>
 
   <main>
+    <div id="view-flashcards">
     <section id="signin-note" class="note" hidden>
       <p><strong>Sign in with Google</strong> to save your progress to your account and keep it on every device.</p>
       <button id="signin-btn" class="btn btn-primary" type="button">Sign in with Google</button>
@@ -71,8 +72,21 @@
     <footer class="footer">
       <p class="muted small">Built from the six G&amp;D infographics (Dr. Mohamed Salah). Again brings a card back in 10 minutes; Got it moves it out 3 days, then 7, 14, 30, 60, 120, then doubles.</p>
     </footer>
+    </div>
+
+    <section id="view-tasks" hidden></section>
+    <section id="view-status" hidden></section>
   </main>
 
+  <nav class="view-switch" aria-label="Switch view">
+    <div class="segmented">
+      <button id="nav-flashcards" class="seg active" type="button">Flashcards</button>
+      <button id="nav-tasks" class="seg" type="button">Tasks</button>
+      <button id="nav-status" class="seg" type="button">Status &amp; sources</button>
+    </div>
+  </nav>
+
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./tasks.js"></script>
 </body>
 </html>
