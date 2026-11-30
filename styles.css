@@ -412,3 +412,20 @@ main { padding-bottom: 110px; }
 }
 .board .task-card .pill { display: none; }
 .board-col { flex-basis: 280px; }
+
+/* ---- Resources ---- */
+.res-search {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #e2ddd6);
+  border-radius: 10px;
+  font: inherit;
+  margin: 0 0 16px;
+  background: var(--card, #fff);
+  color: inherit;
+  box-sizing: border-box;
+}
+.phrase-list { margin: 6px 0 0; padding-left: 18px; }
+.phrase { margin-bottom: 4px; }
+.phrase-de { font-weight: 500; }
+.phrase-en { color: var(--muted); }

@@ -17,7 +17,7 @@ const state = {
 };
 
 // ---- View switch -------------------------------------------------------------
-const VIEWS = ['flashcards', 'tasks', 'status', 'sessions'];
+const VIEWS = ['flashcards', 'tasks', 'status', 'sessions', 'resources'];
 
 function showView(name) {
   for (const v of VIEWS) {
@@ -27,6 +27,7 @@ function showView(name) {
   if (name === 'tasks') void loadTasks();
   if (name === 'status') void loadNotes();
   if (name === 'sessions') window.dispatchEvent(new Event('gd:sessions-show'));
+  if (name === 'resources') window.dispatchEvent(new Event('gd:resources-show'));
   window.scrollTo({ top: 0 });
 }
 
@@ -333,6 +334,7 @@ $('nav-flashcards').addEventListener('click', () => showView('flashcards'));
 $('nav-tasks').addEventListener('click', () => showView('tasks'));
 $('nav-status').addEventListener('click', () => showView('status'));
 $('nav-sessions').addEventListener('click', () => showView('sessions'));
+$('nav-resources').addEventListener('click', () => showView('resources'));
 
 async function bootTasksAuth() {
   const { data } = await supabase.auth.getSession();
