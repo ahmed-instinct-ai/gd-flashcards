@@ -18,9 +18,23 @@ const state = {
 
 // ---- View switch -------------------------------------------------------------
 const VIEWS = ['flashcards', 'tasks', 'status', 'sessions', 'resources'];
+const VIEW_KEY = 'gd-view.v1';
+
+// Which view to open: the one in the URL, else the last one this device used,
+// else Flashcards. Keeps a refresh on the page he was reading.
+function viewFromUrl() {
+  const fromHash = (location.hash || '').replace(/^#/, '');
+  if (VIEWS.includes(fromHash)) return fromHash;
+  let saved = null;
+  try { saved = localStorage.getItem(VIEW_KEY); } catch { saved = null; }
+  if (VIEWS.includes(saved)) return saved;
+  return 'flashcards';
+}
 
 function showView(name) {
   document.body.dataset.view = name;
+  try { localStorage.setItem(VIEW_KEY, name); } catch { /* private mode */ }
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   for (const v of VIEWS) {
     $('view-' + v).hidden = v !== name;
     $('nav-' + v).classList.toggle('active', v === name);
@@ -336,6 +350,13 @@ $('nav-tasks').addEventListener('click', () => showView('tasks'));
 $('nav-status').addEventListener('click', () => showView('status'));
 $('nav-sessions').addEventListener('click', () => showView('sessions'));
 $('nav-resources').addEventListener('click', () => showView('resources'));
+
+window.addEventListener('hashchange', () => {
+  const name = (location.hash || '').replace(/^#/, '');
+  if (VIEWS.includes(name) && document.body.dataset.view !== name) showView(name);
+});
+
+showView(viewFromUrl());
 
 async function bootTasksAuth() {
   const { data } = await supabase.auth.getSession();

@@ -312,7 +312,7 @@ main { padding-bottom: 110px; }
   border-radius: 14px;
   padding: 20px;
   margin: 0 0 20px;
-  background: var(--card, #fff);
+  background: var(--surface);
 }
 .timer-clock {
   font-size: 44px;
@@ -341,7 +341,7 @@ main { padding-bottom: 110px; }
   border: 1px solid var(--line, #e2ddd6);
   border-radius: 12px;
   padding: 14px 16px;
-  background: var(--card, #fff);
+  background: var(--surface);
 }
 .total-value { font-size: 24px; font-weight: 600; }
 .session-row {
@@ -353,7 +353,7 @@ main { padding-bottom: 110px; }
   border-radius: 12px;
   padding: 12px 14px;
   margin-bottom: 8px;
-  background: var(--card, #fff);
+  background: var(--surface);
 }
 .session-right { display: flex; align-items: center; gap: 10px; }
 .session-dur { font-variant-numeric: tabular-nums; }
@@ -365,8 +365,8 @@ main { padding-bottom: 110px; }
   border-radius: 999px;
   border: 1px solid var(--line, #e2ddd6);
 }
-.tag-work { background: #eef1f7; }
-.tag-study { background: #eef5ee; }
+.tag-work { background: color-mix(in srgb, #5b7bb5 18%, var(--surface)); color: var(--text); }
+.tag-study { background: color-mix(in srgb, #4f9e6d 20%, var(--surface)); color: var(--text); }
 
 /* ---- Tasks board (kanban) ---- */
 .task-subfilter { margin-top: -6px; }
@@ -427,7 +427,7 @@ body[data-view="tasks"] main { max-width: none; }
   border-radius: 10px;
   font: inherit;
   margin: 0 0 16px;
-  background: var(--card, #fff);
+  background: var(--surface);
   color: inherit;
   box-sizing: border-box;
 }
