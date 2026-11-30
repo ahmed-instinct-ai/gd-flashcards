@@ -349,7 +349,7 @@ function statusCard(key, label, notes, open) {
   });
 
   const body = el('div', 'status-card-body');
-  for (const n of notes) body.appendChild(noteCard(n));
+  for (const n of notes) body.appendChild(noteCard(n, label));
   if (!notes.length) body.appendChild(el('p', 'muted small', 'Nothing here yet.'));
   const add = el('button', 'btn btn-ghost btn-small', 'Add a note in this card');
   add.type = 'button';
@@ -359,16 +359,19 @@ function statusCard(key, label, notes, open) {
   return card;
 }
 
-function noteCard(n) {
+function noteCard(n, cardLabel) {
   const card = el('div', 'note-card');
   card.dataset.id = n.id;
 
-  const top = el('div', 'note-top');
-  const title = el('input', 'note-title-input');
-  title.value = n.title;
-  top.appendChild(title);
-  card.appendChild(top);
-  card.appendChild(el('span', 'muted small', `${n.section} · updated ${fmtTime(n.updated_at)}`));
+  let title = null;
+  if (!cardLabel || n.title !== cardLabel) {
+    const top = el('div', 'note-top');
+    title = el('input', 'note-title-input');
+    title.value = n.title;
+    top.appendChild(title);
+    card.appendChild(top);
+  }
+  card.appendChild(el('span', 'muted small', `${cardLabel || n.section} · updated ${fmtTime(n.updated_at)}`));
 
   const body = el('textarea', 'note-body-input');
   body.value = n.body;
@@ -392,7 +395,7 @@ function noteCard(n) {
     status.classList.remove('error');
     const { error } = await supabase
       .from('status_notes')
-      .update({ title: title.value, body: body.value, updated_at: new Date().toISOString() })
+      .update({ title: title ? title.value : n.title, body: body.value, updated_at: new Date().toISOString() })
       .eq('id', n.id)
       .eq('user_id', state.session.user.id);
     save.disabled = false;
@@ -401,7 +404,7 @@ function noteCard(n) {
       status.classList.add('error');
     } else {
       status.textContent = 'Saved';
-      n.title = title.value;
+      if (title) n.title = title.value;
       n.body = body.value;
     }
   });
