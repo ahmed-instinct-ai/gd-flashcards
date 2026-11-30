@@ -248,6 +248,55 @@ async function loadNotes() {
   renderNotes();
 }
 
+const STATUS_CARDS = [
+  ['now', 'Right now'],
+  ['rules', 'Rules'],
+  ['projects', 'Projects'],
+  ['content', 'Study Go content'],
+  ['decisions', 'Decisions'],
+  ['questions', 'Open questions'],
+  ['links', 'Accounts & links'],
+  ['log', 'Log'],
+];
+
+// Older notes were saved with these section names. Map them into the cards
+// instead of rewriting the rows.
+const SECTION_TO_CARD = {
+  sites: 'links',
+  Site: 'projects',
+  'study-go': 'projects',
+  sources: 'links',
+  rules: 'rules',
+  status: 'now',
+};
+
+const OPEN_KEY = 'gd-status-open.v1';
+
+function cardOf(note) {
+  return SECTION_TO_CARD[note.section] || note.section || 'now';
+}
+
+function openCards() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || '[]'));
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function saveOpenCards(set) {
+  try {
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...set]));
+  } catch (err) {
+    /* private mode: cards just start closed next time */
+  }
+}
+
+function preview(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  return s.length > 96 ? s.slice(0, 95).trimEnd() + '\u2026' : s;
+}
+
 function renderNotes() {
   const view = $('view-status');
   view.replaceChildren();
@@ -255,15 +304,59 @@ function renderNotes() {
   const head = el('div', 'view-head');
   head.appendChild(el('h2', 'view-title', 'Status & sources'));
   head.appendChild(el('p', 'muted small',
-    'Durable memory: where every workstream stands, where the files live, and the rules the work follows. Editable - change anything that is wrong and hit Save.'));
+    'Your long-term memory: where every workstream stands, the rules the work follows, and what is waiting on you. Each card opens on a click. Edit anything that is wrong and hit Save.'));
   view.appendChild(head);
 
-  for (const n of state.notes) view.appendChild(noteCard(n));
+  const groups = new Map();
+  for (const n of state.notes) {
+    const key = cardOf(n);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(n);
+  }
+  for (const list of groups.values()) list.sort((a, b) => (a.sort || 0) - (b.sort || 0));
+
+  const open = openCards();
+  for (const [key, label] of STATUS_CARDS) {
+    view.appendChild(statusCard(key, label, groups.get(key) || [], open));
+    groups.delete(key);
+  }
+  for (const [key, list] of groups) view.appendChild(statusCard(key, key, list, open));
 
   const add = el('button', 'btn btn-secondary btn-wide', 'Add a note');
   add.type = 'button';
-  add.addEventListener('click', () => void addNote());
+  add.addEventListener('click', () => void addNote('now'));
   view.appendChild(add);
+}
+
+function statusCard(key, label, notes, open) {
+  const card = el('details', 'task-card status-card');
+  card.dataset.card = key;
+  if (open.has(key)) card.open = true;
+
+  const summary = el('summary', 'task-summary');
+  const top = el('div', 'task-top');
+  top.appendChild(el('span', 'task-title', label));
+  if (notes.length > 1) top.appendChild(el('span', 'status-count', notes.length + ' notes'));
+  summary.appendChild(top);
+  summary.appendChild(el('span', 'muted small', notes.length ? preview(notes[0].body) : 'Nothing here yet.'));
+  card.appendChild(summary);
+
+  card.addEventListener('toggle', () => {
+    const set = openCards();
+    if (card.open) set.add(key);
+    else set.delete(key);
+    saveOpenCards(set);
+  });
+
+  const body = el('div', 'status-card-body');
+  for (const n of notes) body.appendChild(noteCard(n));
+  if (!notes.length) body.appendChild(el('p', 'muted small', 'Nothing here yet.'));
+  const add = el('button', 'btn btn-ghost btn-small', 'Add a note in this card');
+  add.type = 'button';
+  add.addEventListener('click', () => void addNote(key));
+  body.appendChild(add);
+  card.appendChild(body);
+  return card;
 }
 
 function noteCard(n) {
@@ -329,13 +422,15 @@ function noteCard(n) {
   return card;
 }
 
-async function addNote() {
+async function addNote(section) {
+  const card = section || 'now';
+  const inCard = state.notes.filter((n) => cardOf(n) === card);
   const row = {
     user_id: state.session.user.id,
-    section: 'general',
+    section: card,
     title: 'New note',
     body: '',
-    sort: (state.notes.reduce((m, x) => Math.max(m, x.sort || 0), 0) || 0) + 10,
+    sort: inCard.reduce((m, x) => Math.max(m, x.sort || 0), 0) + 10,
   };
   const { data, error } = await supabase.from('status_notes').insert(row).select().single();
   if (!error && data) {
