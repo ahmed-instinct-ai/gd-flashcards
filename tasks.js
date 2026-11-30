@@ -15,7 +15,7 @@ const state = {
 };
 
 // ---- View switch -------------------------------------------------------------
-const VIEWS = ['flashcards', 'tasks', 'status'];
+const VIEWS = ['flashcards', 'tasks', 'status', 'sessions'];
 
 function showView(name) {
   for (const v of VIEWS) {
@@ -24,6 +24,7 @@ function showView(name) {
   }
   if (name === 'tasks') void loadTasks();
   if (name === 'status') void loadNotes();
+  if (name === 'sessions') window.dispatchEvent(new Event('gd:sessions-show'));
   window.scrollTo({ top: 0 });
 }
 

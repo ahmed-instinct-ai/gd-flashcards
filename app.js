@@ -304,6 +304,7 @@ async function signIn() {
 async function signOut() {
   await supabase.auth.signOut();
   app.session = null;
+  window.dispatchEvent(new CustomEvent('gd:auth', { detail: { session: null } }));
   app.progress = readLocal();
   renderAuth();
   render();
@@ -313,6 +314,7 @@ async function signOut() {
 async function bootAuth() {
   const { data } = await supabase.auth.getSession();
   app.session = data.session || null;
+  window.dispatchEvent(new CustomEvent('gd:auth', { detail: { session: app.session } }));
   renderAuth();
 
   if (app.session) {
@@ -340,6 +342,7 @@ async function bootAuth() {
   supabase.auth.onAuthStateChange(async (event, session) => {
     if (event === 'SIGNED_IN' && session && !app.session) {
       app.session = session;
+      window.dispatchEvent(new CustomEvent('gd:auth', { detail: { session } }));
       renderAuth();
       try {
         const local = readLocal();
