@@ -373,7 +373,7 @@ main { padding-bottom: 110px; }
 .board {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(200px, 1fr);
+  grid-auto-columns: minmax(150px, 1fr);
   gap: 12px;
   overflow-x: auto;
   padding: 2px 2px 12px;
@@ -407,11 +407,13 @@ main { padding-bottom: 110px; }
 .dot-done { background: #6f8a6f; }
 .board-col-body .task-card { margin-bottom: 8px; }
 .board-col-body .task-card:last-child { margin-bottom: 0; }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .board { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; }
   .board-col { width: 100%; }
 }
 .board .task-card .pill { display: none; }
+.board .task-summary { padding: 12px; }
+.board .task-title { font-size: 15px; }
 
 /* The Tasks board uses the full window width so the columns sit side by side */
 body[data-view="tasks"] .topbar,
