@@ -108,7 +108,7 @@ function renderTasks() {
 
   if (state.taskFilter === 'study') {
     view.appendChild(filterRow(
-      [['all', 'All study'], ['languages', 'Languages'], ['school402', 'School 402']],
+      [['all', 'All study'], ['school402', 'School 402'], ['languages', 'Languages'], ['coding', 'Coding']],
       state.areaFilter,
       (key) => {
         state.areaFilter = key;
