@@ -1,4 +1,4 @@
-// Growth & Development flashcards
+// Basecamp: flashcards, tasks, sessions and resources
 // Progress is saved to Supabase (per Google account) when you are signed in,
 // and to this browser only when you are not.
 

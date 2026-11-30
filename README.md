@@ -1,6 +1,6 @@
-# G&D flashcards
+# Basecamp
 
-Growth & Development flashcards (217 cards, 6 decks) with spaced repetition.
+Basecamp: the G&D flashcards (217 cards, 6 decks) with spaced repetition, plus the Tasks board, study sessions and resources. Live at https://ahmed-instinct-ai.github.io/gd-flashcards/
 
 - **Again** brings the card back in 10 minutes.
 - **Got it** moves it out 3 days, then 7, 14, 30, 60, 120 days, then doubles.
