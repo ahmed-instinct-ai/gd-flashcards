@@ -176,3 +176,5 @@ main {
   .card-text { font-size: 18px; }
   .card { min-height: 230px; padding: 18px; }
 }
+
+[hidden] { display: none !important; }
