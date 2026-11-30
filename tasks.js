@@ -20,6 +20,7 @@ const state = {
 const VIEWS = ['flashcards', 'tasks', 'status', 'sessions', 'resources'];
 
 function showView(name) {
+  document.body.dataset.view = name;
   for (const v of VIEWS) {
     $('view-' + v).hidden = v !== name;
     $('nav-' + v).classList.toggle('active', v === name);
