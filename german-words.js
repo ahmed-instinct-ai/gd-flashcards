@@ -4,7 +4,7 @@
 
 export const GLOSSARY = {
   aber: 'but', alle: 'all', auch: 'also', auf: 'on', aus: 'from', bei: 'at, with',
-  bin: 'am', bis: 'until', breiter: 'wider', building: '', da: 'there, since',
+  bin: 'am', bis: 'until', breiter: 'wider', da: 'there, since',
   dann: 'then', das: 'the (neuter)', dass: 'that', dem: 'the (dative)', den: 'the (accusative)',
   der: 'the (masculine)', des: 'of the', die: 'the (feminine, plural)', dies: 'this',
   dir: 'you (dative)', du: 'you (informal)', durch: 'through', ein: 'a', eine: 'a (feminine)',
@@ -24,7 +24,7 @@ export const GLOSSARY = {
   wie: 'how', wieder: 'again', wir: 'we', wird: 'becomes', wo: 'where', zu: 'to, too',
   zum: 'to the', zur: 'to the (feminine)', zwischen: 'between',
   aufgaben: 'tasks, exercises', basecamp: 'Basecamp (the site name)', bildschirm: 'screen',
-  deutschstunden: 'German lessons', die: 'the', englisch: 'English', heute: 'today',
+  deutschstunden: 'German lessons', englisch: 'English',
   ressourcen: 'resources', seite: 'page, site', stunden: 'hours, lessons', tag: 'day',
   webseite: 'website', zeit: 'time', arbeit: 'work', abend: 'evening', morgen: 'morning, tomorrow',
   deutsch: 'German', medizin: 'medicine', lernen: 'to learn', lesen: 'to read', hören: 'to hear',

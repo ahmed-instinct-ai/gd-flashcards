@@ -460,6 +460,12 @@ showView(viewFromUrl());
 async function bootTasksAuth() {
   const { data } = await supabase.auth.getSession();
   state.session = data.session || null;
+  // The first view renders before the saved session is read, so it showed the
+  // sign-in gate on refresh. Load whichever view is already open now.
+  if (state.session) {
+    if (!$('view-tasks').hidden) void loadTasks();
+    if (!$('view-status').hidden) void loadNotes();
+  }
   supabase.auth.onAuthStateChange((_event, session) => {
     const was = Boolean(state.session);
     state.session = session || null;

@@ -3,7 +3,7 @@
 // to review later. Lessons live in Supabase per user, so they follow the account.
 
 import { supabase } from './supabase.js';
-import { tokenize, glossFor, normalize } from './german-words.js?v=1';
+import { tokenize, glossFor, normalize } from './german-words.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 
@@ -100,6 +100,7 @@ function render() {
   if (!view) return;
   if (!state.session) return gate(view);
 
+  for (const off of cleanups.splice(0)) off();
   view.replaceChildren();
 
   const head = el('div', 'view-head');
@@ -161,6 +162,9 @@ function render() {
   if (!days.length) journalCard.body.appendChild(el('p', 'muted small', 'The first entry appears at the end of the day.'));
   view.appendChild(journalCard.card);
 }
+
+// Listeners added on document/window by journal entries, removed on each re-render.
+const cleanups = [];
 
 const BIG_KEY = 'gd-german-cards.v1';
 
@@ -375,8 +379,6 @@ function journalEntry(entry) {
     place(w.el, w.el, translate(w.sIdx, i, i));
   };
 
-  let anchor = null;
-
   sentences.forEach((s, sIdx) => {
     const p = el('p', 'daily-sent');
     for (const tok of tokenize(s.de || '')) {
@@ -402,7 +404,6 @@ function journalEntry(entry) {
           } else {
             sel = { sIdx, from: i, to: i };
           }
-          anchor = sel;
           paint();
         });
         p.appendChild(span);
@@ -438,10 +439,17 @@ function journalEntry(entry) {
     sg.removeAllRanges();
     paint();
   });
-  document.addEventListener('click', (ev) => {
+  const onDocClick = (ev) => {
     if (sel && !de.contains(ev.target)) { sel = null; paint(); }
+  };
+  const onResize = () => { if (sel) paint(); };
+  document.addEventListener('click', onDocClick);
+  window.addEventListener('resize', onResize);
+  cleanups.push(() => {
+    document.removeEventListener('click', onDocClick);
+    window.removeEventListener('resize', onResize);
+    player.stop();
   });
-  window.addEventListener('resize', () => { if (sel) paint(); });
 
   box.appendChild(de);
   box.appendChild(enBox);
