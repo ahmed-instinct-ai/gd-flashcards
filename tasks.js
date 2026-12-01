@@ -17,18 +17,18 @@ const state = {
 };
 
 // ---- View switch -------------------------------------------------------------
-const VIEWS = ['flashcards', 'tasks', 'status', 'sessions', 'resources'];
+const VIEWS = ['study', 'flashcards', 'tasks', 'status', 'sessions', 'resources'];
 const VIEW_KEY = 'gd-view.v1';
 
 // Which view to open: the one in the URL, else the last one this device used,
-// else Flashcards. Keeps a refresh on the page he was reading.
+// else the Study home. Keeps a refresh on the page he was reading.
 function viewFromUrl() {
   const fromHash = (location.hash || '').replace(/^#/, '');
   if (VIEWS.includes(fromHash)) return fromHash;
   let saved = null;
   try { saved = localStorage.getItem(VIEW_KEY); } catch { saved = null; }
   if (VIEWS.includes(saved)) return saved;
-  return 'flashcards';
+  return 'study';
 }
 
 function showView(name) {
@@ -39,6 +39,7 @@ function showView(name) {
     $('view-' + v).hidden = v !== name;
     $('nav-' + v).classList.toggle('active', v === name);
   }
+  if (name === 'study') window.dispatchEvent(new Event('gd:study-show'));
   if (name === 'tasks') void loadTasks();
   if (name === 'status') void loadNotes();
   if (name === 'sessions') window.dispatchEvent(new Event('gd:sessions-show'));
@@ -444,6 +445,7 @@ async function addNote(section) {
 }
 
 // ---- Wire up -------------------------------------------------------------------
+$('nav-study').addEventListener('click', () => showView('study'));
 $('nav-flashcards').addEventListener('click', () => showView('flashcards'));
 $('nav-tasks').addEventListener('click', () => showView('tasks'));
 $('nav-status').addEventListener('click', () => showView('status'));

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f7f5f2" />
 <title>Basecamp</title>
-<link rel="stylesheet" href="./styles.css?v=11" />
+<link rel="stylesheet" href="./styles.css?v=12" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E" />
 <style>[hidden]{display:none !important}</style>
 </head>
-<body data-view="flashcards">
+<body data-view="study">
   <div class="topbar">
     <span class="brand">Basecamp</span>
     <div class="topbar-actions">
@@ -19,7 +19,9 @@
   </div>
 
   <main>
-    <div id="view-flashcards">
+    <section id="view-study"></section>
+
+    <div id="view-flashcards" hidden>
     <section id="signin-note" class="note" hidden>
       <p><strong>Sign in with Google</strong> to save your progress to your account and keep it on every device.</p>
       <button id="signin-btn" class="btn btn-primary" type="button">Sign in with Google</button>
@@ -82,7 +84,8 @@
 
   <nav class="view-switch" aria-label="Switch view">
     <div class="segmented">
-      <button id="nav-flashcards" class="seg active" type="button">Flashcards</button>
+      <button id="nav-study" class="seg active" type="button">Study</button>
+      <button id="nav-flashcards" class="seg" type="button">Flashcards</button>
       <button id="nav-tasks" class="seg" type="button">Tasks</button>
       <button id="nav-sessions" class="seg" type="button">Sessions</button>
       <button id="nav-resources" class="seg" type="button">Resources</button>
@@ -91,7 +94,8 @@
   </nav>
 
   <script type="module" src="./app.js?v=2"></script>
-  <script type="module" src="./tasks.js?v=11"></script>
+  <script type="module" src="./subjects.js?v=1"></script>
+  <script type="module" src="./tasks.js?v=12"></script>
   <script type="module" src="./sessions.js?v=2"></script>
   <script type="module" src="./resources.js?v=6"></script>
 </body>

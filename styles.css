@@ -529,3 +529,18 @@ body[data-view="tasks"] main { max-width: none; }
 .pbtn-main { min-width: 64px; font-size: 20px; background: #2fbf7f; color: #fff; border-color: #2fbf7f; }
 .pbtn:disabled { opacity: .45; cursor: default; }
 .ptime { min-width: 90px; }
+
+/* Study home: subject cards */
+.subject-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+.subject-card { margin: 0; }
+.subject-top { display: flex; align-items: baseline; gap: 8px; }
+.subject-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.exam-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #2fbf7f; color: #fff; font-size: 12px; font-weight: 600; }
+.exam-none { background: transparent; color: var(--muted, #777); border: 1px dashed var(--muted, #aaa); font-weight: 400; }
+.subject-actions { margin-bottom: 10px; }
+.topic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.topic-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.topic-main { display: flex; flex-direction: column; min-width: 0; }
+.topic-title { font-size: 14px; }
+.chip-link { text-decoration: none; white-space: nowrap; }
+.chip-off { opacity: .5; white-space: nowrap; cursor: default; }
