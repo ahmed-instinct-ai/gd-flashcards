@@ -205,7 +205,7 @@ function fmtTime(sec) {
 
 // Player: back 10 s, play/pause, forward 10 s. The audio is fetched when the
 // entry opens, so the Play tap itself is a plain user gesture (phones need that).
-function audioPlayer(entry, note) {
+function audioPlayer(entry, note, staticUrl) {
   const wrap = el('div', 'player');
   const back = el('button', 'pbtn', '\u21BA 10');
   const play = el('button', 'pbtn pbtn-main', '\u25B6');
@@ -234,39 +234,43 @@ function audioPlayer(entry, note) {
   async function load() {
     if (loaded) return;
     loaded = true;
-    const { data, error } = await supabase
-      .from('german_daily')
-      .select('audio_b64,audio_mime')
-      .eq('day', entry.day)
-      .limit(1);
-    const row = !error && data && data.length ? data[0] : null;
-    if (!row || !row.audio_b64) {
-      time.textContent = 'No audio stored for this day yet.';
-      const voice = germanVoice();
-      if (voice) {
-        play.disabled = false;
-        play.title = 'Device voice';
-        play.addEventListener('click', () => {
-          if (speechSynthesis.speaking) {
-            speechSynthesis.cancel();
-            return;
-          }
-          const u = new SpeechSynthesisUtterance((entry.sentences || []).map((x) => x.de).join(' '));
-          u.lang = 'de-DE';
-          u.voice = voice;
-          u.rate = 0.92;
-          speechSynthesis.speak(u);
-        });
-        time.textContent = 'No audio stored yet. Play uses your device voice.';
+    let src = staticUrl || null;
+    if (!src) {
+      const { data, error } = await supabase
+        .from('german_daily')
+        .select('audio_b64,audio_mime')
+        .eq('day', entry.day)
+        .limit(1);
+      const row = !error && data && data.length ? data[0] : null;
+      if (!row || !row.audio_b64) {
+        time.textContent = 'No audio stored for this day yet.';
+        const voice = germanVoice();
+        if (voice) {
+          play.disabled = false;
+          play.title = 'Device voice';
+          play.addEventListener('click', () => {
+            if (speechSynthesis.speaking) {
+              speechSynthesis.cancel();
+              return;
+            }
+            const u = new SpeechSynthesisUtterance((entry.sentences || []).map((x) => x.de).join(' '));
+            u.lang = 'de-DE';
+            u.voice = voice;
+            u.rate = 0.92;
+            speechSynthesis.speak(u);
+          });
+          time.textContent = 'No audio stored yet. Play uses your device voice.';
+        }
+        return;
       }
-      return;
+      const bytes = Uint8Array.from(atob(row.audio_b64), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: row.audio_mime || 'audio/wav' });
+      src = URL.createObjectURL(blob);
     }
-    const bytes = Uint8Array.from(atob(row.audio_b64), (c) => c.charCodeAt(0));
-    const blob = new Blob([bytes], { type: row.audio_mime || 'audio/wav' });
     audio = new Audio();
     audio.preload = 'auto';
     audio.setAttribute('playsinline', '');
-    audio.src = URL.createObjectURL(blob);
+    audio.src = src;
     audio.addEventListener('loadedmetadata', setTime);
     audio.addEventListener('timeupdate', setTime);
     audio.addEventListener('play', setIcon);
@@ -496,6 +500,14 @@ function renderList(host) {
       body.appendChild(ul);
     } else {
       body.appendChild(el('p', 'muted small', 'No new phrases recorded for this lesson.'));
+    }
+    if (lesson.lesson_number >= 1 && lesson.lesson_number <= 8) {
+      const player = audioPlayer(null, null, './audio/lesson-' + lesson.lesson_number + '.mp3');
+      body.insertBefore(player, body.firstChild);
+      card.addEventListener('toggle', () => {
+        if (card.open) void player.loadAudio();
+        else player.stop();
+      });
     }
     card.appendChild(body);
     host.appendChild(card);
