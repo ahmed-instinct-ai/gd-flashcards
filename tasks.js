@@ -75,8 +75,8 @@ const STATUS_ORDER = ['in progress', 'waiting on Ahmed', 'scheduled', 'parked', 
 async function loadTasks() {
   const view = $('view-tasks');
   if (!state.session) return gateMessage(view);
-  if (state.tasks) return renderTasks();
-  view.replaceChildren(el('p', 'muted small', 'Loading tasks…'));
+  if (state.tasks) renderTasks();
+  else view.replaceChildren(el('p', 'muted small', 'Loading tasks…'));
   const { data, error } = await supabase
     .from('tasks')
     .select('id,slug,title,status,owner,category,subject_area,language,description,next_step,links,questions,updates,sort,updated_at')
@@ -233,8 +233,8 @@ function taskCard(t) {
 async function loadNotes() {
   const view = $('view-status');
   if (!state.session) return gateMessage(view);
-  if (state.notes) return renderNotes();
-  view.replaceChildren(el('p', 'muted small', 'Loading…'));
+  if (state.notes) renderNotes();
+  else view.replaceChildren(el('p', 'muted small', 'Loading…'));
   const { data, error } = await supabase
     .from('status_notes')
     .select('id,section,title,body,sort,updated_at')
