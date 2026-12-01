@@ -257,6 +257,7 @@ const STATUS_CARDS = [
   ['questions', 'Open questions'],
   ['links', 'Accounts & links'],
   ['log', 'Log'],
+  ['daily', 'Daily log'],
 ];
 
 // Older notes were saved with these section names. Map them into the cards
