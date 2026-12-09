@@ -21,7 +21,7 @@ export const lessons = [
     date: '9 Dec 2026',
     title: 'How the 16 JS files work',
     tagline: 'Loader, data, render: the one pattern every page follows.',
-    video: 'https://www.youtube.com/embed/sdQVSNOiymE',
+    video: 'https://www.youtube.com/embed/luFmCM3RO5I',
     blocks: [
       {
         type: 'p',
