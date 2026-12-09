@@ -637,6 +637,11 @@ window.addEventListener('gd:resources-show', () => {
   void refresh();
 });
 
+// The view switch lives in tasks.js, which runs before this module loads, so the
+// first "resources" show event can fire before the listener above exists. If the
+// page opened straight on the Resources view, fill it now.
+if (document.body.dataset.view === 'resources' && !$('view-resources').hidden) void refresh();
+
 window.addEventListener('gd:auth', (event) => {
   state.session = event.detail && event.detail.session ? event.detail.session : null;
   state.lessons = null;
