@@ -16,7 +16,7 @@ const state = {
 };
 
 // ---- View switch -------------------------------------------------------------
-const VIEWS = ['study', 'flashcards'];
+const VIEWS = ['study', 'flashcards', 'resources'];
 const VIEW_KEY = 'gd-view.v1';
 
 // Which view to open: the one in the URL, else the last one this device used,

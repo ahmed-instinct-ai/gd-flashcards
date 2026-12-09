@@ -477,3 +477,15 @@ body[data-view="tasks"] main { max-width: none; }
 .topic-title { font-size: 14px; }
 .chip-link { text-decoration: none; white-space: nowrap; }
 .chip-off { opacity: .5; white-space: nowrap; cursor: default; }
+
+/* German lessons: a link card on the subjects home, same shape as a subject card */
+.german-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--primary);
+}
+.german-card:hover { background: rgba(0, 0, 0, 0.03); }
+[data-theme="dark"] .german-card:hover { background: rgba(255, 255, 255, 0.04); }
+.back-link { margin-bottom: 8px; text-decoration: none; }
