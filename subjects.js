@@ -4,6 +4,7 @@
 // A button is disabled when there is nothing real behind it.
 
 import { decks } from './decks.js';
+import { germanLessons } from './lessons.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -153,6 +154,19 @@ function unsortedCard() {
   return card;
 }
 
+// The German lessons live in their own view (Resources). This card is the way in
+// from the one-page subjects home, so nothing sits in a nav bar.
+function germanCard() {
+  const a = el('a', 'task-card german-card');
+  a.href = '#resources';
+  const top = el('div', 'subject-top');
+  top.appendChild(el('span', 'task-title', 'German lessons'));
+  top.appendChild(el('span', 'muted small', germanLessons.length + ' lessons \u00b7 phrases and audio'));
+  a.appendChild(top);
+  a.appendChild(el('p', 'muted small', 'Everything Instinct taught you so far, with what each phrase means and the audio to listen again.'));
+  return a;
+}
+
 function render() {
   const view = $('view-study');
   if (!view) return;
@@ -161,6 +175,7 @@ function render() {
   head.appendChild(el('h2', 'view-title', 'Study'));
   head.appendChild(el('p', 'muted small', 'Semester 402. Each subject shows its midterm date and the topics taken so far, with the infographic for each one.'));
   view.appendChild(head);
+  view.appendChild(germanCard());
 
   const grid = el('div', 'subject-grid');
   for (const s of SUBJECTS) grid.appendChild(subjectCard(s));

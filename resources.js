@@ -4,6 +4,7 @@
 
 import { supabase } from './supabase.js';
 import { tokenize, glossFor, normalize } from './german-words.js?v=2';
+import { germanLessons } from './lessons.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,6 +26,48 @@ function el(tag, cls, text) {
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+// Way back to the subjects home, since Resources is a view of its own.
+function backLink() {
+  const a = el('a', 'btn btn-ghost btn-small back-link', '\u2190 Subjects');
+  a.href = '#study';
+  return a;
+}
+
+// Visitors who are not signed in still get the German lessons, from the static
+// copy in lessons.js. The journal and the prompt rewrites are per account, so
+// those stay behind the sign-in note.
+function renderSignedOut(view) {
+  view.replaceChildren();
+  view.appendChild(backLink());
+  const head = el('div', 'view-head');
+  head.appendChild(el('h2', 'view-title', 'German lessons'));
+  head.appendChild(el('p', 'muted small', 'The ' + germanLessons.length + ' lessons Instinct taught you, with the phrases, what they mean, and the audio to listen again.'));
+  view.appendChild(head);
+
+  const search = el('input', 'input res-search');
+  search.type = 'search';
+  search.placeholder = 'Search German words or topics';
+  search.value = state.query;
+  const listHost = el('div', 'res-list');
+  search.addEventListener('input', () => {
+    state.query = search.value;
+    renderList(listHost);
+  });
+  view.appendChild(search);
+  view.appendChild(listHost);
+  renderList(listHost);
+
+  const note = el('div', 'note');
+  const p = el('p');
+  p.appendChild(document.createTextNode('Your German journal and your prompt rewrites are saved to your account. '));
+  const b = el('button', 'btn btn-ghost btn-small', 'Sign in with Google');
+  b.type = 'button';
+  b.addEventListener('click', () => $('auth-btn').click());
+  p.appendChild(b);
+  note.appendChild(p);
+  view.appendChild(note);
 }
 
 function gate(view) {
@@ -98,10 +141,11 @@ function matches(lesson, q) {
 function render() {
   const view = $('view-resources');
   if (!view) return;
-  if (!state.session) return gate(view);
+  if (!state.session) return renderSignedOut(view);
 
   for (const off of cleanups.splice(0)) off();
   view.replaceChildren();
+  view.appendChild(backLink());
 
   const head = el('div', 'view-head');
   head.appendChild(el('h2', 'view-title', 'Resources'));
@@ -468,7 +512,8 @@ function journalEntry(entry) {
 }
 
 function renderList(host) {
-  const all = (state.lessons || []).filter((l) => l.language === 'german');
+  const source = state.lessons && state.lessons.length ? state.lessons : germanLessons;
+  const all = source.filter((l) => l.language === 'german');
   const shown = all.filter((l) => matches(l, state.query));
   host.replaceChildren();
 
@@ -581,7 +626,7 @@ async function refresh() {
     const { data } = await supabase.auth.getSession();
     state.session = data.session || null;
   }
-  if (!state.session) return gate(view);
+  if (!state.session) return renderSignedOut(view);
   if (!state.lessons) await loadLessons();
   if (!state.dailyLoaded) await loadDaily();
   if (!state.prompts) await loadPrompts();
@@ -591,6 +636,11 @@ async function refresh() {
 window.addEventListener('gd:resources-show', () => {
   void refresh();
 });
+
+// The view switch lives in tasks.js, which runs before this module loads, so the
+// first "resources" show event can fire before the listener above exists. If the
+// page opened straight on the Resources view, fill it now.
+if (document.body.dataset.view === 'resources' && !$('view-resources').hidden) void refresh();
 
 window.addEventListener('gd:auth', (event) => {
   state.session = event.detail && event.detail.session ? event.detail.session : null;
