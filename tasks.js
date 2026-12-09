@@ -16,7 +16,7 @@ const state = {
 };
 
 // ---- View switch -------------------------------------------------------------
-const VIEWS = ['study', 'flashcards', 'tasks', 'sessions', 'resources'];
+const VIEWS = ['study', 'flashcards'];
 const VIEW_KEY = 'gd-view.v1';
 
 // Which view to open: the one in the URL, else the last one this device used,
@@ -36,7 +36,6 @@ function showView(name) {
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   for (const v of VIEWS) {
     $('view-' + v).hidden = v !== name;
-    $('nav-' + v).classList.toggle('active', v === name);
   }
   if (name === 'study') window.dispatchEvent(new Event('gd:study-show'));
   if (name === 'tasks') void loadTasks();
@@ -229,11 +228,8 @@ function taskCard(t) {
 }
 
 // ---- Wire up -------------------------------------------------------------------
-$('nav-study').addEventListener('click', () => showView('study'));
-$('nav-flashcards').addEventListener('click', () => showView('flashcards'));
-$('nav-tasks').addEventListener('click', () => showView('tasks'));
-$('nav-sessions').addEventListener('click', () => showView('sessions'));
-$('nav-resources').addEventListener('click', () => showView('resources'));
+$('back-btn').addEventListener('click', () => showView('study'));
+window.addEventListener('gd:open-flashcards', () => showView('flashcards'));
 
 window.addEventListener('hashchange', () => {
   const name = (location.hash || '').replace(/^#/, '');

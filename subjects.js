@@ -105,7 +105,7 @@ function subjectCard(s) {
   if (s.deck) {
     const b = el('button', 'btn btn-primary btn-small', 'Flashcards');
     b.type = 'button';
-    b.addEventListener('click', () => $('nav-flashcards').click());
+    b.addEventListener('click', () => window.dispatchEvent(new Event('gd:open-flashcards')));
     actions.appendChild(b);
   } else {
     const b = el('button', 'btn btn-secondary btn-small', 'Flashcards');
