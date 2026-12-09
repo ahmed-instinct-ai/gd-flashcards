@@ -3,6 +3,8 @@
 // query and no login needed. To add a topic or a link, edit TOPICS below.
 // A button is disabled when there is nothing real behind it.
 
+import { decks } from './decks.js';
+
 const $ = (id) => document.getElementById(id);
 
 // Subject list as in the Study Go semester picker. exam = midterm date from the
@@ -14,7 +16,7 @@ const SUBJECTS = [
   { id: 'MED402-1', name: 'Medicine 1', exam: '2027-01-16' },
   { id: 'MED402-2', name: 'Medicine 2', exam: '2027-01-23' },
   { id: 'GYN-402', name: 'Gynaecology', exam: '2027-01-27' },
-  { id: 'PED402', name: 'Paediatrics', exam: '2027-01-20', deck: true },
+  { id: 'PED402', name: 'Paediatrics', exam: '2027-01-20' },
   { id: 'RAD402', name: 'Radiology', exam: null },
 ];
 
@@ -79,6 +81,20 @@ function topicRow(t, showGroup) {
   return row;
 }
 
+// Opens the flashcards on the first deck of a group; disabled when the group has no deck yet.
+function flashcardsButton(group, label) {
+  const has = decks.some((d) => d.group === group);
+  const b = el('button', has ? 'btn btn-primary btn-small' : 'btn btn-secondary btn-small', label || 'Flashcards');
+  b.type = 'button';
+  if (has) {
+    b.addEventListener('click', () => window.dispatchEvent(new CustomEvent('gd:open-flashcards', { detail: { group } })));
+  } else {
+    b.disabled = true;
+    b.title = 'No flashcard deck for this subject yet';
+  }
+  return b;
+}
+
 function subjectCard(s) {
   const topics = TOPICS.filter((t) => t.subject === s.id);
   const card = el('details', 'task-card subject-card');
@@ -102,18 +118,7 @@ function subjectCard(s) {
 
   const body = el('div', 'task-body');
   const actions = el('div', 'subject-actions');
-  if (s.deck) {
-    const b = el('button', 'btn btn-primary btn-small', 'Flashcards');
-    b.type = 'button';
-    b.addEventListener('click', () => window.dispatchEvent(new Event('gd:open-flashcards')));
-    actions.appendChild(b);
-  } else {
-    const b = el('button', 'btn btn-secondary btn-small', 'Flashcards');
-    b.type = 'button';
-    b.disabled = true;
-    b.title = 'No flashcard deck for this subject yet';
-    actions.appendChild(b);
-  }
+  actions.appendChild(flashcardsButton(s.id));
   body.appendChild(actions);
 
   if (topics.length) {
@@ -138,6 +143,9 @@ function unsortedCard() {
   sum.appendChild(el('span', 'muted small', topics.length + ' topics taken, module not confirmed yet'));
   card.appendChild(sum);
   const body = el('div', 'task-body');
+  const actions = el('div', 'subject-actions');
+  for (const g of ['Neurology', 'Endocrine']) actions.appendChild(flashcardsButton(g, g + ' flashcards'));
+  body.appendChild(actions);
   const ul = el('ul', 'topic-list');
   for (const t of topics) ul.appendChild(topicRow(t, true));
   body.appendChild(ul);

@@ -3,7 +3,7 @@
 // and to this browser only when you are not.
 
 import { supabase } from './supabase.js';
-import { decks } from './data.js';
+import { decks } from './decks.js';
 
 // ---- Spaced repetition -------------------------------------------------------
 // Per card: n = right answers in a row, i = interval in days, d = due time (ms),
@@ -158,12 +158,18 @@ function deckStats(deck) {
 function buildDeckSelect() {
   const sel = $('deck-select');
   sel.innerHTML = '';
+  let optgroup = null;
   for (const deck of decks) {
+    if (!optgroup || optgroup.label !== deck.group) {
+      optgroup = document.createElement('optgroup');
+      optgroup.label = deck.group;
+      sel.appendChild(optgroup);
+    }
     const s = deckStats(deck);
     const opt = document.createElement('option');
     opt.value = deck.id;
     opt.textContent = `${deck.title} (${s.due + s.fresh} to do)`;
-    sel.appendChild(opt);
+    optgroup.appendChild(opt);
   }
   sel.value = app.deckId;
 }
@@ -392,6 +398,10 @@ $('theme-btn').addEventListener('click', () => {
   }
 });
 
+window.addEventListener('gd:open-flashcards', (e) => {
+  const deck = decks.find((d) => d.group === e.detail?.group);
+  if (deck) pickDeck(deck.id);
+});
 $('deck-select').addEventListener('change', (e) => pickDeck(e.target.value));
 $('mode-study').addEventListener('click', () => setMode('study'));
 $('mode-browse').addEventListener('click', () => setMode('browse'));
