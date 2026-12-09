@@ -298,6 +298,7 @@ export const lessons = [
   "date": "10 Dec 2026",
   "title": "Google login, built step by step",
   "tagline": "Tables, Google, session, guard: the login layer RxFlow does not have yet.",
+  "video": "https://www.youtube.com/embed/Bh7AGjt-Lxo",
   "blocks": [
     {
       "type": "p",
