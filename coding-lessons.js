@@ -7,6 +7,9 @@
 //   { type: 'list', items: [{ term, text }] }    a small table of name -> job
 //   { type: 'check', items: [...] }              a "you should be able to say" list
 //   { type: 'note', text }                       a boxed aside
+// A lesson may also carry a video: 'https://www.youtube.com/embed/<id>'.
+// When it is set the reader draws a 16:9 player under the title, above the
+// first block; leave it out and the lesson renders exactly as before.
 // To add a lesson, copy the shape of lesson 1 and append it to this array.
 // Nothing else in the site needs to change: the list page and the reader are
 // both built from this file.
@@ -18,6 +21,7 @@ export const lessons = [
     date: '9 Dec 2026',
     title: 'How the 16 JS files work',
     tagline: 'Loader, data, render: the one pattern every page follows.',
+    video: 'https://www.youtube.com/embed/sdQVSNOiymE',
     blocks: [
       {
         type: 'p',
