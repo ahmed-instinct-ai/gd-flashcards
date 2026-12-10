@@ -1642,7 +1642,11 @@ export const lessons = [
     "blocks": [
       {
         "type": "p",
-        "text": "Last lesson you got the data onto the page. This one is the drawing. js/schedule.js is 298 lines and it does one job: it takes entries that say day, start, end and room, and turns them into rectangles on a grid. By the end you will be able to look at any block on the timetable and say which line decided where it sits."
+        "text": "Last lesson you got the data onto the page. This one is the drawing. js/schedule.js is 503 lines and most of it does one job: it takes entries that say day, start, end and room, and turns them into rectangles on a grid. By the end you will be able to look at any block on the timetable and say which line decided where it sits."
+      },
+      {
+        "type": "p",
+        "text": "The file carries two things this lesson does not teach: the exam list, from line 229, and the red line that marks the current time, from line 419. They are worth reading after this, and they use nothing the grid does not already use. Everything below is the grid itself."
       },
       {
         "type": "note",
@@ -1658,7 +1662,7 @@ export const lessons = [
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 12-23",
+        "file": "js/schedule.js · lines 15-26",
         "lines": [
           "const days = [",
           "  \"Saturday\",",
@@ -1705,7 +1709,7 @@ export const lessons = [
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 30-34",
+        "file": "js/schedule.js · lines 35-38",
         "lines": [
           "function timeToMinutes(time) {",
           "  const [hours, minutes] = time.split(\":\").map(Number);",
@@ -1723,23 +1727,29 @@ export const lessons = [
       },
       {
         "type": "p",
-        "text": "The grid does not run from midnight to midnight. It runs from the first class of the day to the last, snapped outwards to whole hours."
+        "text": "The grid does not run from midnight to midnight. It runs from the first class of the day to the last, snapped outwards to whole hours, and stretched if needed to include the current time."
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 113-125",
+        "file": "js/schedule.js · lines 143-160",
         "lines": [
-          "function getCalendarRange() {",
-          "  if (currentSchedule.entries.length === 0) {",
-          "    return { start: 9 * 60, end: 18 * 60 };",
+          "function getCalendarRange(entries, nowMinutes) {",
+          "  let start = 9 * 60;",
+          "  let end = 18 * 60;",
+          "",
+          "  if (entries.length > 0) {",
+          "    const starts = entries.map(entry => timeToMinutes(entry.start));",
+          "    const ends = entries.map(entry => timeToMinutes(entry.end));",
+          "    start = Math.floor(Math.min(...starts) / 60) * 60;",
+          "    end = Math.ceil(Math.max(...ends) / 60) * 60;",
           "  }",
           "",
-          "  const starts = currentSchedule.entries.map(entry => timeToMinutes(entry.start));",
-          "  const ends = currentSchedule.entries.map(entry => timeToMinutes(entry.end));",
-          "  return {",
-          "    start: Math.floor(Math.min(...starts) / 60) * 60,",
-          "    end: Math.ceil(Math.max(...ends) / 60) * 60",
-          "  };",
+          "  if (nowMinutes !== null) {",
+          "    start = Math.min(start, Math.floor(nowMinutes / 60) * 60);",
+          "    end = Math.max(end, Math.ceil(nowMinutes / 60) * 60);",
+          "  }",
+          "",
+          "  return { start, end };",
           "}"
         ]
       },
@@ -1747,26 +1757,26 @@ export const lessons = [
         "type": "list",
         "items": [
           {
-            "term": "Line 2",
+            "term": "Lines 2 and 3",
             "text": "the empty case: with no entries the grid still draws, 9:00 to 18:00, so the page looks like a timetable rather than a blank box."
           },
           {
-            "term": "Lines 6 and 7",
-            "text": "every start and every end, converted once."
+            "term": "Lines 5 to 10",
+            "text": "every start and every end, converted once; then floor to the hour on the first and ceil on the last."
           },
           {
-            "term": "Line 10",
-            "text": "floor to the hour: a first class at 8:30 makes the grid start at 8:00."
+            "term": "Lines 12 to 15",
+            "text": "the current time is folded in, so the red now line can never fall outside the grid. Pass null and this block does nothing."
           },
           {
-            "term": "Line 11",
-            "text": "ceil to the hour: a last class ending at 15:20 makes the grid end at 16:00."
+            "term": "Line 17",
+            "text": "the two numbers the rest of the drawing needs."
           }
         ]
       },
       {
         "type": "p",
-        "text": "What you see on the site: the grid's height changes with the semester. A day that starts at 8:00 and ends at 16:00 draws a shorter timetable than one that runs to 18:00, and there is never an empty hour of grid above the first class."
+        "text": "What you see on the site: semester 402 runs from 9:00 to 17:00 because its last class ends at 16:55, and semester 301 runs from 11:00 to 20:00. A shorter grid is not a different page; it is the same code with different first and last classes."
       },
       {
         "type": "h",
@@ -1774,11 +1784,11 @@ export const lessons = [
       },
       {
         "type": "p",
-        "text": "The schedule holds lectures, practicals and everything else in one array. The two controls above the grid, the kind switch and the group select, are applied here, once, before anything is laid out."
+        "text": "The schedule holds lectures and practicals in one array. The two controls above the grid, the kind switch and the group select, are applied here, once, before anything is laid out."
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 100-111",
+        "file": "js/schedule.js · lines 130-141",
         "lines": [
           "function getVisibleEntries() {",
           "  const groups = getGroupsForKind(selectedKind);",
@@ -1796,7 +1806,7 @@ export const lessons = [
       },
       {
         "type": "p",
-        "text": "Two rules in one filter: the entry has to be the kind you are looking at, and it has to be in the chosen group, unless it is common, which every group sees. What you see on the site: switching from Lectures to Practicals redraws the grid with different blocks, and the common classes stay on screen in both."
+        "text": "Two rules in one filter: the entry has to be the kind you are looking at, and it has to be in the chosen group, unless it is common, which every group sees. What you see on the site: switching from Lectures to Clinical rounds redraws the grid with different blocks, and the common classes stay on screen in both."
       },
       {
         "type": "h",
@@ -1808,7 +1818,7 @@ export const lessons = [
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 126-152",
+        "file": "js/schedule.js · lines 162-186",
         "lines": [
           "function getDayLayout(entries) {",
           "  const events = entries.map(entry => ({",
@@ -1864,7 +1874,7 @@ export const lessons = [
       },
       {
         "type": "p",
-        "text": "What you see on the site: find a day where a lecture and a practical overlap. They sit side by side, each about half the day's width, and nothing is hidden behind anything else."
+        "text": "What you see on the site: semester 301's Saturday has classes that overlap in the late afternoon, and those blocks sit side by side, each half the day's width, with nothing hidden behind anything else."
       },
       {
         "type": "h",
@@ -1876,7 +1886,7 @@ export const lessons = [
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 152-176",
+        "file": "js/schedule.js · lines 188-211",
         "lines": [
           "function createEvent({ entry, start, end, lane }, calendarStart, laneCount) {",
           "  const event = document.createElement(\"button\");",
@@ -1886,6 +1896,7 @@ export const lessons = [
           "",
           "  event.type = \"button\";",
           "  event.className = `calendar-event ${entry.kind}`;",
+          "  event.classList.toggle(\"compact\", end - start <= 60);",
           "  event.setAttribute(\"aria-haspopup\", \"dialog\");",
           "  event.style.top = `${(start - calendarStart) * pixelsPerMinute}px`;",
           "  event.style.height = `${(end - start) * pixelsPerMinute}px`;",
@@ -1898,7 +1909,7 @@ export const lessons = [
           "",
           "  title.textContent = entry.subject;",
           "  time.className = \"event-time\";",
-          "  time.textContent = `${entry.start}–${entry.end}`;",
+          "  time.textContent = formatRange(start, end);",
           "  location.className = \"event-location\";",
           "  location.textContent = entry.location;"
         ]
@@ -1907,20 +1918,24 @@ export const lessons = [
         "type": "list",
         "items": [
           {
-            "term": "Line 10",
+            "term": "Line 11",
             "text": "top is minutes since the first hour of the grid, times 0.75."
           },
           {
-            "term": "Line 11",
+            "term": "Line 12",
             "text": "height is the length of the class, times 0.75. A 55-minute class is 41 pixels."
           },
           {
-            "term": "Lines 13 to 17",
+            "term": "Line 9",
+            "text": "a class of an hour or less is marked compact, so the stylesheet can drop the time line rather than clip it."
+          },
+          {
+            "term": "Lines 14 to 18",
             "text": "when a day has more than one lane, each block takes an equal share of the width and leaves 4 pixels of gap. Left and right are both set, so the block fills its lane exactly."
           },
           {
-            "term": "Lines 19 to 24",
-            "text": "the text inside the block comes straight from the entry: subject, start and end, room."
+            "term": "Lines 20 to 24",
+            "text": "the text inside the block comes straight from the entry: subject, then formatRange, which turns 660 and 720 into 11 AM to 12 PM, then the room."
           }
         ]
       },
@@ -1930,7 +1945,7 @@ export const lessons = [
       },
       {
         "type": "h",
-        "text": "Step 6. displaySchedule: columns, and the click"
+        "text": "Step 6. displaySchedule: the grid, and the click"
       },
       {
         "type": "p",
@@ -1938,12 +1953,19 @@ export const lessons = [
       },
       {
         "type": "code",
-        "file": "js/schedule.js · lines 201-211",
+        "file": "js/schedule.js · lines 347-364",
         "lines": [
+          "  const columns = [",
+          "    `${timeColumnWidth}px`,",
+          "    ...laneCounts.map(count => `minmax(${count * minDayWidth}px, ${count}fr)`)",
+          "  ];",
           "  weekCalendar.style.setProperty(\"--calendar-width\", `${timeColumnWidth + totalLanes * minDayWidth}px`);",
           "  weekCalendar.style.setProperty(\"--calendar-columns\", columns.join(\" \"));",
           "",
-          "  const { start: calendarStart, end: calendarEnd } = getCalendarRange();",
+          "  const nowMinutes = showsCurrentWeek() ? getNowMinutes() : null;",
+          "  const { start: calendarStart, end: calendarEnd } = getCalendarRange(visibleEntries, nowMinutes);",
+          "  currentCalendarStart = calendarStart;",
+          "  currentCalendarEnd = calendarEnd;",
           "  const calendarHeight = (calendarEnd - calendarStart) * pixelsPerMinute;",
           "  const hourHeight = 60 * pixelsPerMinute;",
           "",
@@ -1951,6 +1973,27 @@ export const lessons = [
           "  calendarBody.textContent = \"\";",
           "  calendarBody.style.setProperty(\"--calendar-height\", `${calendarHeight}px`);",
           "  calendarBody.style.setProperty(\"--hour-height\", `${hourHeight}px`);"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "Lines 1 to 4",
+            "text": "one column for the hour strip, then one minmax per day, widened by that day's lane count."
+          },
+          {
+            "term": "Lines 6 and 7",
+            "text": "two CSS variables on the calendar: its total width, and the column list."
+          },
+          {
+            "term": "Lines 8 to 14",
+            "text": "the range, with the current time folded in, then the body height and the hour height, from the same two constants."
+          },
+          {
+            "term": "Lines 17 and 18",
+            "text": "two more variables on the body, which is what makes the hour lines and the blocks agree."
+          }
         ]
       },
       {
@@ -1967,7 +2010,7 @@ export const lessons = [
       },
       {
         "type": "p",
-        "text": "The timetable is a grid, so it needs pixel math. Not every page does. The news page reads a list and stacks it, in 59 lines, and it is the shortest real page on the site. If the schedule felt heavy, this is the same shape with the drawing taken out, and seeing both is how the pattern sticks."
+        "text": "The timetable is a grid, so it needs pixel math. Not every page does. The news page reads a list and stacks it, in 59 lines, and one of the shortest pages on the site. If the schedule felt heavy, this is the same shape with the drawing taken out, and seeing both is how the pattern sticks."
       },
       {
         "type": "code",
@@ -1989,20 +2032,25 @@ export const lessons = [
           "    body.textContent = article.body;",
           "    item.append(title, date, body);",
           "    newsList.append(item);",
-          "  }"
+          "  }",
+          "",
+          "  newsStatus.textContent = data.articles.length === 0",
+          "    ? `No news for Semester ${data.semester} yet.`",
+          "    : \"\";",
+          "}"
         ]
       },
       {
         "type": "p",
-        "text": "Same three moves as the timetable: clear the container, loop over the data, add one element per item. No coordinates, no lanes, no measuring, because a list does not need to know where anything is. The browser stacks the articles itself."
+        "text": "No coordinates, no lanes: clear the container, loop over the articles, build one element per article, append. The browser does the stacking. The last three lines are the empty case, the same idea as the 9 to 6 fallback in getCalendarRange."
       },
       {
         "type": "p",
-        "text": "It does have one thing the timetable does not, and it is the part worth carrying to any page that fetches: a request counter. Change the semester twice quickly and two loads are in the air at once. Each call takes a number, and when its data comes back it checks the number is still the current one before drawing. A slow answer from the old semester is thrown away instead of overwriting the new list."
+        "text": "The news page has one thing worth carrying to any page that fetches, and the timetable uses it too, at line 465."
       },
       {
         "type": "code",
-        "file": "js/news.js · lines 30-38",
+        "file": "js/news.js · lines 30-44",
         "lines": [
           "async function openNews(semester) {",
           "  const request = ++newsRequest;",
@@ -2012,27 +2060,38 @@ export const lessons = [
           "    const data = await loadNewsData(semester);",
           "    if (request !== newsRequest) {",
           "      return;",
-          "    }"
+          "    }",
+          "",
+          "    newsSemesterSelect.value = semester;",
+          "    newsHeading.textContent = `Semester ${semester} News`;",
+          "    history.replaceState(null, \"\", `?semester=${semester}`);",
+          "    setNavigationSemester(semester);",
+          "    displayNews(data);"
         ]
+      },
+      {
+        "type": "p",
+        "text": "Change the semester twice quickly and two loads are in the air at once. Each call takes a number, and when its answer arrives it checks that the number is still the current one; the slow, older answer is thrown away instead of overwriting the new list. schedule.js does the same thing with loadRequest in openSemester."
       },
       {
         "type": "note",
-        "text": "Two pages, one pattern. The schedule turns data into pixels; the news page turns data into a list. Both start by asking the loader for the semester and both finish by writing into an element that was already on the page. Once you can see that, a page you have never read is mostly a question of which of the two it is."
+        "text": "Right now every semester's news file holds an empty article list, so the page shows \"No news for Semester 402 yet.\" The loop is the same the day the faculty posts something; the empty line at the end of displayNews is what draws today's page."
       },
       {
         "type": "h",
-        "text": "Check it yourself"
+        "text": "Two pages, one pattern"
       },
       {
-        "type": "check",
-        "items": [
-          "Open home.html for a semester and hover a block: its top edge sits on an hour line, not between two.",
-          "Find two overlapping classes on one day. They share the day's width and neither is hidden.",
-          "Switch to Practicals. The grid redraws and the common classes stay.",
-          "Click a block. The dialog shows the same day, time and room as the block itself.",
-          "Change pixelsPerMinute to 1 and reload. Every block is taller and the grid is taller, with no other edit anywhere.",
-          "Open the news page and change the semester twice quickly: the first answer never lands on top of the second."
-        ]
+        "type": "p",
+        "text": "The schedule turns data into pixels. The news page turns data into a list. Both start by asking the loader for one semester, and both finish by writing into an element that was already on the page. Once you can see that, a page you have never read is mostly a question of which of the two it is."
+      },
+      {
+        "type": "p",
+        "text": "Tomorrow: the library, where the data has three levels instead of two, and the catalogue file it reads before anything is drawn."
+      },
+      {
+        "type": "note",
+        "text": "The screenshots and the code pages are from new-web at f35001b, the same code you have on your machine. Every excerpt above was cut from that file by line number, not retyped."
       }
     ]
   }
