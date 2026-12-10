@@ -15,7 +15,7 @@ A lesson is written, recorded and uploaded to a branch `coding/lesson-N`. It is 
 | 1 | 9 Dec 2026 | How the 16 JS files work | the loader → data → render pattern across the whole site | live on main |
 | 2 | 10 Dec 2026 | Google login, built step by step | tables, trigger, RLS, Google client, session, guard, callback, semester order | live on main |
 | 3 | 11 Dec 2026 | page-utils: the three functions every page leans on | loadScript, loadSemesterData, createOptionButton line by line | built, on `coding/lesson-3`, video https://youtu.be/zqb1q3YGJnc, publishes 11 Dec |
-| 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | in progress |
+| 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | text at `de01546` needs a rewrite (see below); video recorded, 4 min 43 s, upload pending |
 
 Later lessons come from the same map: the renderers for the list pages (news, library), then the pages that read the account once lesson 2's layer is in place.
 
@@ -46,6 +46,13 @@ It should print 1, and the lesson page should show the video above the text. The
 ## The video pipeline
 
 See `tools/lesson-video/README.md`. In short: main generates eleven voice clips, the recorder captures the visuals to each clip's length, the builder burns the captions and mixes the voice, and the upload goes through the cloud browser on the config signed in to the channel.
+
+## Lesson 4, where it stands (10 Dec)
+
+- **The text at `de01546` is stale.** It was written against new-web at `62a64c4` (9 Dec, 16:59). `a236ef3` (18:45) and `b06805f` (22:56) rebuilt the schedule: `js/schedule.js` went from 298 to 503 lines, `getCalendarRange` now takes `(entries, nowMinutes)`, `createEvent` lost its join flags and prints 12-hour times, `displaySchedule` moved to line 333, and the exam list and the now line now live in the same file. The six steps and the news page still hold; the line numbers and three excerpts do not. Rewrite the excerpts against current main before this publishes.
+- **The narration is recorded and correct** for the current file, with two segments re-cut on 10 Dec: s01 says "in a few hundred lines" instead of "under three hundred", and s10 opens "Both of them guard against..." because schedule.js has the same request counter the old script claimed it lacked.
+- **The visuals are built** and the pipeline for this lesson is in `tools/lesson-video/`: `capture_lesson4.py` (screenshots of the real site), `diagram_pages_lesson4.py` (code pages cut from the real files, plus the diagrams), `record_lesson4.py`, `build_lesson4.py`. The rendered video is 4 min 43 s; it still needs the upload and the `video` field.
+- Every semester's news file holds zero articles, so the news segments show the real empty page and a diagram of the loop rather than invented articles.
 
 ## Things that are easy to get wrong
 
