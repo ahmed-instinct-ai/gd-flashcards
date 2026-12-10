@@ -1285,6 +1285,7 @@ export const lessons = [
   "date": "11 Dec 2026",
   "title": "page-utils: the three functions every page leans on",
   "tagline": "Forty-one lines, three functions, seven pages: the helper you have been using all along.",
+  "video": "https://www.youtube.com/embed/zqb1q3YGJnc",
   "blocks": [
     {
       "type": "p",
