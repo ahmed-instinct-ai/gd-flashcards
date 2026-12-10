@@ -18,7 +18,7 @@ The lengths below are measured from the words at the calm teaching pace of lesso
 | s10 | the request counter | 65 | 24 s |
 | s11 | close: two pages, one pattern | 63 | 23 s |
 
-Total 686 words, about 4.2 minutes of voice.
+Total 686 words, about 4 minutes 15 seconds of voice.
 
 ## s01
 This is the timetable, and nothing on it was typed by hand. Every block began as four values in a data file: a day, a start time, an end time and a room. js/schedule.js turns those four values into rectangles, in under three hundred lines. By the end, you will be able to point at any block and say which line put it there.
