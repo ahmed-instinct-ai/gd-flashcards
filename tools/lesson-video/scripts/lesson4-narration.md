@@ -2,23 +2,23 @@
 
 Eleven segments, matching the eleven sections of the lesson text. Each segment is one voice clip, `s01.wav` to `s11.wav`, and the same words are burned in as captions: one sentence per caption card, exactly as written here, no paraphrase.
 
-Target lengths are for the calm teaching pace of lessons 2 and 3. Clips come back two to five seconds longer than the target, so record the visuals to the clip that arrives rather than the number below; the caption timings are taken from the clip, never from this file.
+The lengths below are measured from the words at the calm teaching pace of lessons 2 and 3 (2.7 words a second). Clips come back two to five seconds longer than the target, so record the visuals to the clip that arrives rather than the number below; the caption timings are taken from the clip, never from this file.
 
-| Clip | Covers | Target | Words |
+| Clip | Covers | Words | Voice at 2.7 words a second |
 | --- | --- | --- | --- |
-| s01 | the hook: four values become rectangles | 20 s | 58 |
-| s02 | the three constants | 19 s | 55 |
-| s03 | timeToMinutes | 18 s | 52 |
-| s04 | getCalendarRange | 20 s | 56 |
-| s05 | getVisibleEntries | 17 s | 48 |
-| s06 | getDayLayout and the lanes | 22 s | 63 |
-| s07 | createEvent: minutes become pixels | 17 s | 49 |
-| s08 | displaySchedule: the grid and the click | 19 s | 55 |
-| s09 | the news list, without the maths | 17 s | 48 |
-| s10 | the request counter | 19 s | 53 |
-| s11 | close: two pages, one pattern | 18 s | 50 |
+| s01 | the hook: four values become rectangles | 64 | 24 s |
+| s02 | the three constants | 61 | 23 s |
+| s03 | timeToMinutes | 60 | 22 s |
+| s04 | getCalendarRange | 65 | 24 s |
+| s05 | getVisibleEntries | 62 | 23 s |
+| s06 | getDayLayout and the lanes | 73 | 27 s |
+| s07 | createEvent: minutes become pixels | 56 | 21 s |
+| s08 | displaySchedule: the grid and the click | 63 | 23 s |
+| s09 | the news list, without the maths | 54 | 20 s |
+| s10 | the request counter | 65 | 24 s |
+| s11 | close: two pages, one pattern | 63 | 23 s |
 
-Total about 3 minutes 26 seconds of voice.
+Total 686 words, about 4.2 minutes of voice.
 
 ## s01
 This is the timetable, and nothing on it was typed by hand. Every block began as four values in a data file: a day, a start time, an end time and a room. js/schedule.js turns those four values into rectangles, in under three hundred lines. By the end, you will be able to point at any block and say which line put it there.
