@@ -16,14 +16,16 @@ A lesson is written, recorded and uploaded to a branch `coding/lesson-N`. It is 
 | 2 | 10 Dec 2026 | Google login, built step by step | tables, trigger, RLS, Google client, session, guard, callback, semester order | live on main |
 | 3 | 11 Dec 2026 | page-utils: the three functions every page leans on | loadScript, loadSemesterData, createOptionButton line by line | built, on `coding/lesson-3`, video https://youtu.be/zqb1q3YGJnc, publishes 11 Dec |
 | 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | text rewritten against current new-web at `2dfe195`; video recorded, 4 min 43 s, upload blocked (see below) |
+| 5 | 13 Dec 2026 | library.js: three levels of data, and every number written in one place | loadCatalog, the two stores a tick has to reach, groupLectures called twice, recordProgress and updateProgress, createDisclosure, openLibrary | text built on `coding/lesson-5`; video not recorded |
 
-Later lessons come from the same map: the renderers for the list pages (news, library), then the pages that read the account once lesson 2's layer is in place.
+Later lessons come from the same map: the renderers for the list pages (news, library, both now written), then the lecture page and the practice panel, then the pages that read the account once lesson 2's layer is in place.
 
 ## Branches
 
 - One branch per lesson: `coding/lesson-N`.
 - Lesson 3 sits at `3ccb49f` on `coding/lesson-3`, and `main` carries a revert (`fb64d2c`) that holds it back.
 - Lesson 4 is built on top of `coding/lesson-3`, because the lessons array is shared.
+- Lesson 5 is built on top of `coding/lesson-4`, for the same reason.
 
 ## Publishing a held lesson
 
@@ -54,6 +56,13 @@ See `tools/lesson-video/README.md`. In short: main generates eleven voice clips,
 - **The visuals are built** and the pipeline for this lesson is in `tools/lesson-video/`: `capture_lesson4.py` (screenshots of the real site), `diagram_pages_lesson4.py` (code pages cut from the real files, plus the diagrams), `record_lesson4.py`, `build_lesson4.py`. The rendered video is 4 min 43 s, 1280x720, captions burned from the narration lines. It still needs the upload and the `video` field.
 - **The upload is blocked, not skipped.** On 10 Dec, YouTube Studio put an identity-verification wall in front of the upload for the channel's account (01030469634pubg@gmail.com): the password was accepted, then Google offered only an SMS or a call to the recovery phone, or account recovery. Do not attempt account recovery from this sandbox. The upload waits until Ahmed clears the verification himself. The title, description and visibility for the upload are in `/downloads/lesson4-upload.txt` in the agent's workspace.
 - Every semester's news file holds zero articles, so the news segments show the real empty page and a diagram of the loop rather than invented articles.
+
+## Lesson 5, where it stands (10 Dec)
+
+- **The text is written and pushed**, on `coding/lesson-5`, built on top of lesson 4 because the lessons array is shared. It teaches `js/library-catalog.js` (91 lines) and `js/library.js` (302 lines) at new-web `f35001b`: `loadCatalog`, the two stores a tick has to reach (localStorage first, the account second), `groupLectures` called twice for two different levels, `recordProgress` and `updateProgress` as the deferred writes, `createDisclosure` as the page's only markup, `openLibrary` as an order of operations, and the two listeners that run after the first paint.
+- **Every excerpt is cut from the file by line number** with an assertion on its first and last line, so a moved line fails the build instead of shipping a stale excerpt. The entry was imported with node and rendered from the branch before pushing.
+- **Two facts the lesson leans on, checked in the data:** `content/402/catalog.js` holds 122 lectures in 7 subjects, gives none of them a `module`, so every one falls back to its subject as the top level; and 2 of those 7 subjects carry branches. Other semesters do give lectures a module, which is why the same `groupLectures` call builds modules in one semester and subjects in another.
+- **Still to do:** the narration (eleven segments, to main), the visuals, the recording, and the video field. Publishes 13 Dec.
 
 ## Things that are easy to get wrong
 
