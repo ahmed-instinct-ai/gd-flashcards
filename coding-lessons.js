@@ -1639,6 +1639,7 @@ export const lessons = [
     "date": "12 Dec 2026",
     "title": "schedule.js: how a list of classes becomes a week of blocks",
     "tagline": "0.75 pixels per minute, lanes for the classes that overlap, and one click that opens the details.",
+    "video": "https://t.me/rxflowlessons/2?embed=1",
     "blocks": [
       {
         "type": "p",
