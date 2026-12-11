@@ -1639,6 +1639,7 @@ export const lessons = [
     "date": "12 Dec 2026",
     "title": "schedule.js: how a list of classes becomes a week of blocks",
     "tagline": "0.75 pixels per minute, lanes for the classes that overlap, and one click that opens the details.",
+    "video": "https://t.me/rxflowlessons/2?embed=1",
     "blocks": [
       {
         "type": "p",
@@ -2101,6 +2102,7 @@ export const lessons = [
     "date": "13 Dec 2026",
     "title": "library.js: three levels of data, and every number written in one place",
     "tagline": "One page holds 122 lectures in seven subjects, keeps your ticks in two places, and updates every counter from a single call.",
+    "video": "https://t.me/rxflowlessons/3?embed=1",
     "blocks": [
       {
         "type": "p",
@@ -2579,6 +2581,7 @@ export const lessons = [
     "date": "14 Dec 2026",
     "title": "lecture.js: one lecture file, and the eight shapes it can hold",
     "tagline": "A switch over block types, a link that finds the lecture wherever it lives, and a page that does not lose your place.",
+    "video": "https://t.me/rxflowlessons/4?embed=1",
     "blocks": [
       {
         "type": "p",
