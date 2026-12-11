@@ -2102,7 +2102,7 @@ export const lessons = [
     "date": "13 Dec 2026",
     "title": "library.js: three levels of data, and every number written in one place",
     "tagline": "One page holds 122 lectures in seven subjects, keeps your ticks in two places, and updates every counter from a single call.",
-    "video": "https://t.me/rxflowlessons/5?embed=1",
+    "video": "https://t.me/rxflowlessons/3?embed=1",
     "blocks": [
       {
         "type": "p",
