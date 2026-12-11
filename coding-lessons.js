@@ -2095,5 +2095,484 @@ export const lessons = [
         "text": "The screenshots and the code pages are from new-web at f35001b, the same code you have on your machine. Every excerpt above was cut from that file by line number, not retyped."
       }
     ]
+  },
+  {
+    "id": "lesson-5",
+    "day": 5,
+    "date": "13 Dec 2026",
+    "title": "library.js: three levels of data, and every number written in one place",
+    "tagline": "One page holds 122 lectures in seven subjects, keeps your ticks in two places, and updates every counter from a single call.",
+    "video": "https://t.me/rxflowlessons/3?embed=1",
+    "blocks": [
+      {
+        "type": "p",
+        "text": "The library is the page you open most, and the one with the most moving parts: 302 lines in js/library.js and 91 in js/library-catalog.js. It draws a list that is four levels deep in one semester and two levels deep in another, counts what you have ticked, and keeps those ticks in two places at once. No single part of it is hard. The lesson is the order it does things in."
+      },
+      {
+        "type": "note",
+        "text": "The whole idea in one sentence: no row counts itself. Each row hands a small write function to one list, and a single call at the end runs them all, in the order the rows were built."
+      },
+      {
+        "type": "h",
+        "text": "Two files, two jobs"
+      },
+      {
+        "type": "p",
+        "text": "js/library-catalog.js never touches the page. It fetches the catalogue, and it owns the ticks: read them, save them, send them to the account. js/library.js builds every element you see. Read in that order, the page stops being one big file."
+      },
+      {
+        "type": "code",
+        "file": "js/library-catalog.js · lines 1-9",
+        "lines": [
+          "async function loadCatalog(semester, { fresh = false } = {}) {",
+          "  const source = `content/${semester}/catalog.js`;",
+          "  await loadScript(fresh ? `${source}?v=${Date.now()}` : source);",
+          "  const catalog = window.libraryCatalog;",
+          "  if (catalog?.semester !== semester || !Array.isArray(catalog.lectures)) {",
+          "    throw new Error(`Library catalog for Semester ${semester} is invalid.`);",
+          "  }",
+          "  return catalog;",
+          "}"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "The source",
+            "text": "content/<semester>/catalog.js, one file per semester, in the same folder the lecture data lives in."
+          },
+          {
+            "term": "fresh",
+            "text": "after a semester switch the URL gets a ?v=<timestamp> added, so the browser cannot hand back the copy it cached."
+          },
+          {
+            "term": "window.libraryCatalog",
+            "text": "the catalogue is a script, not JSON. It sets one global and the loader reads it back."
+          },
+          {
+            "term": "The check",
+            "text": "the file must name the semester it was asked for and carry a lectures array, or it throws. A wrong file has to fail here, loudly, instead of drawing an empty library."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "That last line earns its keep. content/402/catalog.js is 122 lectures across seven subjects, generated from the lecture files, and it carries a small aliases map for ids that were renamed (three of them today). If a catalogue were ever half-written, the page would say so instead of quietly showing nothing."
+      },
+      {
+        "type": "h",
+        "text": "Step 1. The ticks live in two places"
+      },
+      {
+        "type": "p",
+        "text": "A tick has to survive a reload before anyone signs in, and it has to follow the account to another device. So it is written to localStorage first and to the account second, and neither write is allowed to break the page."
+      },
+      {
+        "type": "code",
+        "file": "js/library-catalog.js · lines 11-25",
+        "lines": [
+          "function readLectureCompletion() {",
+          "  try {",
+          "    return new Set(JSON.parse(localStorage.getItem(\"rxflow-lectures\")) ?? []);",
+          "  } catch {",
+          "    return new Set();",
+          "  }",
+          "}",
+          "",
+          "function saveLectureCompletion(completed) {",
+          "  try {",
+          "    localStorage.setItem(\"rxflow-lectures\", JSON.stringify([...completed]));",
+          "  } catch {",
+          "    // Completion still updates in the current view.",
+          "  }",
+          "}"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "rxflow-lectures",
+            "text": "one JSON array of lecture ids in localStorage, and the only thing read at first paint."
+          },
+          {
+            "term": "The try/catch",
+            "text": "private browsing and a full disk both throw on write. The tick still shows for this visit."
+          },
+          {
+            "term": "The Set",
+            "text": "the page keeps one Set in memory and every checkbox reads from it."
+          }
+        ]
+      },
+      {
+        "type": "h",
+        "text": "Step 2. The account is the real store"
+      },
+      {
+        "type": "code",
+        "file": "js/library-catalog.js · lines 45-75",
+        "lines": [
+          "// The account is the real store. localStorage stays as the first paint and as",
+          "// the fallback when nobody is signed in, so a tick has to reach both.",
+          "async function saveLectureProgressToAccount(lectureId, isCompleted) {",
+          "  if (typeof supabaseClient === \"undefined\" || !supabaseClient) return;",
+          "  if (typeof rxAuthReady !== \"undefined\") {",
+          "    try { await rxAuthReady; } catch { /* the guard already redirected */ }",
+          "  }",
+          "  if (typeof rxSession === \"undefined\" || !rxSession) return;",
+          "",
+          "  if (isCompleted) {",
+          "    const { error } = await supabaseClient",
+          "      .from(\"lecture_progress\")",
+          "      .upsert(",
+          "        {",
+          "          user_id: rxSession.user.id,",
+          "          lecture_id: lectureId,",
+          "          semester: String(lectureId).split(\"-\")[0]",
+          "        },",
+          "        { onConflict: \"user_id,lecture_id\", ignoreDuplicates: true }",
+          "      );",
+          "    if (error) console.warn(\"Could not save lecture progress:\", error.message);",
+          "    return;",
+          "  }",
+          "",
+          "  const { error } = await supabaseClient",
+          "    .from(\"lecture_progress\")",
+          "    .delete()",
+          "    .eq(\"user_id\", rxSession.user.id)",
+          "    .eq(\"lecture_id\", lectureId);",
+          "  if (error) console.warn(\"Could not clear lecture progress:\", error.message);",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The comment on line 45 is the design, in the author's words: the account is the real store, localStorage is the first paint and the fallback when nobody is signed in, so a tick has to reach both."
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "rxAuthReady",
+            "text": "the guard in auth.js is still deciding whether to send you to the login page. The save waits for that answer instead of racing it."
+          },
+          {
+            "term": "upsert with ignoreDuplicates",
+            "text": "ticking the same lecture twice cannot fail on the second write, because the row is already there."
+          },
+          {
+            "term": "onConflict: user_id,lecture_id",
+            "text": "one row per person per lecture, which is what the table's key says too."
+          },
+          {
+            "term": "The delete branch",
+            "text": "un-ticking removes the row. There is no completed:false state to keep in sync."
+          },
+          {
+            "term": "console.warn",
+            "text": "a failed save does not interrupt studying. The tick stands locally and the next load tries again."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The same pair runs the other way when the page opens, in lines 27 to 43: read the account's lecture ids, fold them into the local Set, save the merged set back, return it. The page then re-ticks whatever the account knows and calls updateProgress once."
+      },
+      {
+        "type": "h",
+        "text": "Step 3. groupLectures: one function, every level"
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 36-44",
+        "lines": [
+          "  function groupLectures(lectures, getGroup) {",
+          "    const groups = new Map();",
+          "    for (const lecture of lectures) {",
+          "      const group = getGroup(lecture);",
+          "      if (!groups.has(group.id)) groups.set(group.id, { ...group, lectures: [] });",
+          "      groups.get(group.id).lectures.push(lecture);",
+          "    }",
+          "    return [...groups.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Four lines of real work. Walk the list, ask the caller which group a lecture belongs to, create the group the first time it is seen, push the lecture in. Then sort the groups by their order field, so the order inside the catalogue file does not have to match the order on screen."
+      },
+      {
+        "type": "p",
+        "text": "It is called twice: once in openLibrary to build the modules, and once per module in createSubject to build the subjects inside it. The caller decides what a group is, so one function builds both levels."
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 263-268",
+        "lines": [
+          "    const subjectById = new Map((catalog.subjects ?? []).map(subject => [subject.id, subject]));",
+          "    const getSubject = lecture => subjectById.get(lecture.subjectId) ?? lecture.subject;",
+          "    const groups = groupLectures(lectures, lecture => lecture.module ?? {",
+          "      ...getSubject(lecture),",
+          "      subjectFallback: true",
+          "    });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Line 265 is the part that lets one page survive two shapes of data. Most semesters give every lecture a module, so the group is the module. Semester 402 gives none of its 122 lectures a module at all, so every one of them falls back to its subject and the subjects become the top level. Same page, same function, one ?? ."
+      },
+      {
+        "type": "p",
+        "text": "Below that, createSubject adds the fourth level when it exists: a subject with branches splits its lectures by branch id, and a subject without them lists its lectures directly. In 402, two of the seven subjects have branches and five do not, so both paths are live on the page you are looking at."
+      },
+      {
+        "type": "h",
+        "text": "Step 4. recordProgress: why nothing counts itself"
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 46-60",
+        "lines": [
+          "  function countCompleted(lectures) {",
+          "    return lectures.filter(lecture => completed.has(lecture.id)).length;",
+          "  }",
+          "",
+          "  function completionPercent(count, total) {",
+          "    return total ? Math.round(count / total * 100) : 0;",
+          "  }",
+          "",
+          "  function recordProgress(lectures, write) {",
+          "    progressUpdates.push(() => write(countCompleted(lectures), lectures.length));",
+          "  }",
+          "",
+          "  function updateProgress() {",
+          "    for (const update of progressUpdates) update();",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Read those five functions in order. countCompleted asks the Set how many of these lectures are ticked. completionPercent turns that into a whole number. recordProgress computes nothing at all: it pushes a function that will do the writing later. updateProgress runs every function in the list."
+      },
+      {
+        "type": "p",
+        "text": "The deferral is the interesting decision. A module's percentage cannot be known when its row is built, because the subjects that hold its lectures are created after the module element exists. So each row registers its own writer, and one call at the end fills in the module percentages, the subject fractions and the overall strip together."
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 139-145",
+        "lines": [
+          "    recordProgress(module.lectures, (count, total) => {",
+          "      row.counter.textContent = `${completionPercent(count, total)}%`;",
+          "      row.bar.max = total || 1;",
+          "      row.bar.value = count;",
+          "      row.details.dataset.completed = String(count);",
+          "      row.details.dataset.total = String(total);",
+          "    });"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "counter",
+            "text": "the percentage on the right of the module row."
+          },
+          {
+            "term": "bar.max = total || 1",
+            "text": "a module with no lectures still gets a valid progress element instead of a division by zero."
+          },
+          {
+            "term": "dataset.completed and dataset.total",
+            "text": "the two numbers kept on the element for the CSS to colour the row."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "That single list is why the page can come back to life twice without re-reading anything: once when the account sync lands after the first paint, and once when the browser restores the page from its back-forward cache. Both just call updateProgress()."
+      },
+      {
+        "type": "h",
+        "text": "Step 5. createDisclosure: the only markup on the page"
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 62-90",
+        "lines": [
+          "  function createDisclosure(title, count, groupName, description, withBar) {",
+          "    const details = document.createElement(\"details\");",
+          "    const summary = document.createElement(\"summary\");",
+          "    const heading = createTextElement(\"span\", title);",
+          "    const counter = createTextElement(\"span\", count);",
+          "    const copy = document.createElement(\"span\");",
+          "    const content = document.createElement(\"div\");",
+          "    if (groupName) details.name = groupName;",
+          "    heading.className = \"outline-title\";",
+          "    counter.className = \"outline-count\";",
+          "    copy.className = \"outline-copy\";",
+          "    content.className = \"outline-content\";",
+          "    copy.append(heading);",
+          "    if (description) copy.append(createTextElement(\"small\", description));",
+          "    let bar = null;",
+          "    if (withBar) {",
+          "      // Each module carries its own bar, so the row says how far that module is",
+          "      // without opening it or doing the arithmetic from the overall number.",
+          "      bar = document.createElement(\"progress\");",
+          "      bar.className = \"outline-bar\";",
+          "      bar.max = 1;",
+          "      bar.value = 0;",
+          "      bar.setAttribute(\"aria-hidden\", \"true\");",
+          "      copy.append(bar);",
+          "    }",
+          "    summary.append(copy, counter);",
+          "    details.append(summary, content);",
+          "    return { details, content, counter, bar };",
+          "  }"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "details and summary",
+            "text": "the row is a native fold. Opening it is the browser's job, not JavaScript's."
+          },
+          {
+            "term": "details.name",
+            "text": "rows in the same group share a name, so opening one closes the other. That is what stops the module list from becoming a wall of open panels."
+          },
+          {
+            "term": "The bar",
+            "text": "only modules get one, created empty with max 1 and value 0, and filled in later by the writer above."
+          },
+          {
+            "term": "aria-hidden on the bar",
+            "text": "the counter beside it already says the number in words. A screen reader announcing a progress element as well would say it twice."
+          },
+          {
+            "term": "The return object",
+            "text": "details to append, content to fill, counter and bar for the writer. That is the whole contract the rest of the file uses."
+          }
+        ]
+      },
+      {
+        "type": "h",
+        "text": "Step 6. openLibrary: the order of operations"
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 255-285",
+        "lines": [
+          "  async function openLibrary() {",
+          "    const catalog = await loadCatalog(semester);",
+          "    const { lectures } = catalog;",
+          "    if (!lectures.length) {",
+          "      status.textContent = `No lectures for Semester ${semester} yet.`;",
+          "      return;",
+          "    }",
+          "",
+          "    const subjectById = new Map((catalog.subjects ?? []).map(subject => [subject.id, subject]));",
+          "    const getSubject = lecture => subjectById.get(lecture.subjectId) ?? lecture.subject;",
+          "    const groups = groupLectures(lectures, lecture => lecture.module ?? {",
+          "      ...getSubject(lecture),",
+          "      subjectFallback: true",
+          "    });",
+          "    const returnId = params.get(\"from\");",
+          "    const returnLecture = lectures.find(lecture => lecture.id === (catalog.aliases?.[returnId] ?? returnId));",
+          "",
+          "    recordProgress(lectures, (count, total) => {",
+          "      progressText.textContent = `${count} of ${total} lectures completed`;",
+          "      progressBar.max = total;",
+          "      progressBar.value = count;",
+          "      progressPercent.textContent = `${completionPercent(count, total)}%`;",
+          "    });",
+          "    for (const group of groups) {",
+          "      const subjects = groupLectures(group.lectures, getSubject);",
+          "      moduleList.append(createModule({ ...group, subjects }, returnLecture));",
+          "    }",
+          "    updateProgress();",
+          "    status.hidden = true;",
+          "    semesterProgress.hidden = moduleList.hidden = false;",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Nothing in it is clever. It is all order: load the catalogue; if there is nothing in it, say so and stop; build a map from subject id to subject; group the lectures into modules; find the lecture you came from so its row can be open; write the summary strip; append one module per group; call updateProgress once; unhide the two sections and hide the status line."
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "catalog.aliases?.[returnId]",
+            "text": "lecture.html sends you back with ?from=<id>, and the alias map finds the current id if the old one was renamed."
+          },
+          {
+            "term": "returnLecture",
+            "text": "passed down through createModule and createSubject so the right folds are open when the page appears."
+          },
+          {
+            "term": "The two hidden flags at the end",
+            "text": "the status line and the two sections flip only after every module is on the page, which is why you never see a half-built library."
+          },
+          {
+            "term": "The catch on line 287",
+            "text": "if anything in that chain throws, the page says 'Library could not be loaded.' instead of sitting on 'Loading library…' forever."
+          }
+        ]
+      },
+      {
+        "type": "h",
+        "text": "What happens after the first paint"
+      },
+      {
+        "type": "p",
+        "text": "Two listeners at the bottom of the file cover the cases where the page is already built. popstate closes the practice view when the back button leaves it. pageshow runs when the browser restores the page from its back-forward cache: the DOM comes back exactly as it was, which means the ticks in it may be stale, so it re-reads localStorage, resets every checkbox and calls updateProgress once."
+      },
+      {
+        "type": "code",
+        "file": "js/library.js · lines 293-301",
+        "lines": [
+          "  window.addEventListener(\"pageshow\", event => {",
+          "    if (!event.persisted) return;",
+          "    completed.clear();",
+          "    for (const id of readLectureCompletion()) completed.add(id);",
+          "    for (const checkbox of moduleList.querySelectorAll(\"input[data-lecture-id]\")) {",
+          "      checkbox.checked = completed.has(checkbox.dataset.lectureId);",
+          "    }",
+          "    updateProgress();",
+          "  });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "That is the real reason updateProgress is a named function instead of a line inside openLibrary. Three different moments need every number rewritten, and only one of them is the first load."
+      },
+      {
+        "type": "h",
+        "text": "What this lesson leaves for later"
+      },
+      {
+        "type": "p",
+        "text": "createModule, lines 136 to 253, builds the Lectures and MCQs switcher and loads the question bank only when you ask for it. displayPracticeList in js/module-practice.js draws that panel. It deserves its own lesson, and nothing in it changes what you learned here: it uses the same disclosure function and the same deferred writes."
+      },
+      {
+        "type": "check",
+        "items": [
+          "Say why a module's percentage cannot be written when its row is created.",
+          "Say what happens to a tick when nobody is signed in, and when they sign in later.",
+          "Say why the same groupLectures call can build modules in one semester and subjects in another.",
+          "Find the line that decides which row is open when you come back from a lecture.",
+          "Say which two moments after the first paint call updateProgress, and why."
+        ]
+      },
+      {
+        "type": "note",
+        "text": "The screenshots and the code pages are from new-web at f35001b, the same code you have on your machine. Every excerpt above was cut from that file by line number, not retyped."
+      }
+    ]
   }
 ];
