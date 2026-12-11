@@ -2579,6 +2579,7 @@ export const lessons = [
     "date": "14 Dec 2026",
     "title": "lecture.js: one lecture file, and the eight shapes it can hold",
     "tagline": "A switch over block types, a link that finds the lecture wherever it lives, and a page that does not lose your place.",
+    "video": "https://t.me/rxflowlessons/4?embed=1",
     "blocks": [
       {
         "type": "p",
