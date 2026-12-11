@@ -2,7 +2,7 @@
 // The lessons themselves are data in coding-lessons.js; this file only draws
 // them. Opening #lesson-1 shows that lesson, no hash shows the list.
 
-import { lessons } from './coding-lessons.js?v=2';
+import { lessons } from './coding-lessons.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const THEME_KEY = 'gd-theme.v1';
@@ -75,6 +75,16 @@ function videoBlock(src, title) {
   frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
   wrap.appendChild(frame);
   return wrap;
+}
+
+function videoLinkBlock(link) {
+  const p = el('p', 'lesson-video-link muted small');
+  const a = el('a', null, link.label);
+  a.href = link.href;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  p.appendChild(a);
+  return p;
 }
 
 function listBlock(block) {
@@ -177,6 +187,7 @@ function renderLesson(lesson) {
   head.appendChild(el('p', 'lesson-tagline muted', lesson.tagline));
   article.appendChild(head);
   if (lesson.video) article.appendChild(videoBlock(lesson.video, lesson.title));
+  if (lesson.videoLink) article.appendChild(videoLinkBlock(lesson.videoLink));
 
   for (const block of lesson.blocks) article.appendChild(renderBlock(block));
 
