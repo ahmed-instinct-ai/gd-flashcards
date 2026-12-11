@@ -17,6 +17,7 @@ A lesson is written, recorded and uploaded to a branch `coding/lesson-N`. It is 
 | 3 | 11 Dec 2026 | page-utils: the three functions every page leans on | loadScript, loadSemesterData, createOptionButton line by line | live on main, video https://youtu.be/zqb1q3YGJnc |
 | 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | text on `coding/lesson-4`; video recorded, 4 min 43 s, up on the Telegram channel (t.me/rxflowlessons/2), publishes 12 Dec |
 | 5 | 13 Dec 2026 | library.js: three levels of data, and every number written in one place | loadCatalog, the two stores a tick has to reach, groupLectures called twice, recordProgress and updateProgress, createDisclosure, openLibrary | text on `coding/lesson-5`; video recorded, 3 min 44 s, up on the Telegram channel (t.me/rxflowlessons/3), publishes 13 Dec |
+| 6 | 14 Dec 2026 | lecture.js: one lecture file, and the eight shapes it can hold | renderBlock's eight cases, renderTable, the two views and the questions that wait, showLecture's ?block= deep link, openLecture's resolution ladder | text on `coding/lesson-6`; video recorded, 3 min 40 s, up on the Telegram channel (t.me/rxflowlessons/4), publishes 14 Dec |
 
 Later lessons come from the same map: the renderers for the list pages (news, library, both now written), then the lecture page and the practice panel, then the pages that read the account once lesson 2's layer is in place.
 
@@ -26,6 +27,7 @@ Later lessons come from the same map: the renderers for the list pages (news, li
 - Lesson 3 sits at `3ccb49f` on `coding/lesson-3`, and `main` carries a revert (`fb64d2c`) that holds it back.
 - Lesson 4 is built on top of `coding/lesson-3`, because the lessons array is shared.
 - Lesson 5 is built on top of `coding/lesson-4`, for the same reason.
+- Lesson 6 is built on top of `coding/lesson-5`, for the same reason.
 
 ## Publishing a held lesson
 
@@ -67,6 +69,13 @@ See `tools/lesson-video/README.md`. In short: main generates eleven voice clips,
 - **The recorder is smoke-tested** on two segments with silent stand-in clips of the right length: frame counts came out exact and the frames were read back. The real clips have not arrived.
 - **Still to do:** record with main's clips, build, upload (unlisted, title set before saving), then the `video` field and the STATE row in the same commit. Publishes 13 Dec.
 - The code pages read from a clone of new-web at `f35001b`; the screenshots come from the recording copy of the site with the login guard patched out, which is never pushed.
+
+## Lesson 6, where it stands (11 Dec)
+
+- **The text is written and pushed**, on `coding/lesson-6`, built on top of lesson 5 because the lessons array is shared. It teaches `js/lecture.js` (328 lines) against `lecture.html` (115 lines) at new-web `f35001b`; both files are unchanged in the current main (`7e11d6f`), which only touched the meta description and the hero text.
+- **Twelve excerpts, every one cut by line number** with an assertion on the first and last line of the range. The entry was imported with node (six lessons, 43 blocks) and rendered from the branch before pushing.
+- **The numbers in the prose come from the lecture files, counted, not guessed.** The site has 1,564 lecture files and 402 has 122 of them. Across the whole site: 161,969 paragraphs, 51,087 lists, 39,785 headings, 14,746 citations, 1,708 figures, 495 details, 436 tables, and exactly 2 callouts. So `renderBlock`'s switch has eight cases and the site leans on six of them hard.
+- **Still to do:** the narration (to main), the visuals, the recording, the upload, and the video field. Publishes 14 Dec.
 
 ## Things that are easy to get wrong
 

@@ -2574,5 +2574,495 @@ export const lessons = [
         "text": "The screenshots and the code pages are from new-web at f35001b, the same code you have on your machine. Every excerpt above was cut from that file by line number, not retyped."
       }
     ]
+  },
+  {
+    "id": "lesson-6",
+    "day": 6,
+    "date": "14 Dec 2026",
+    "title": "lecture.js: one lecture file, and the eight shapes it can hold",
+    "tagline": "A switch over block types, a link that finds the lecture wherever it lives, and a page that does not lose your place.",
+    "video": "https://t.me/rxflowlessons/4?embed=1",
+    "blocks": [
+      {
+        "type": "p",
+        "text": "This is the page you actually study from, and js/lecture.js is 328 lines of it. lecture.html is 115 lines of empty containers: a title, a status line, an article, a switch with two buttons, and two panels. Every word you read on a lecture page is made by this file, from a data file that is nothing but a list of blocks."
+      },
+      {
+        "type": "note",
+        "text": "The whole idea in one sentence: a lecture file is a list of blocks, and this page is a switch that turns each block into an element. Everything else in the file is about finding which lecture you asked for, and not losing your place once it is drawn."
+      },
+      {
+        "type": "h",
+        "text": "What the page gives the script"
+      },
+      {
+        "type": "p",
+        "text": "Before any code runs, lecture.html has already put the containers on the page, and it has left three things hidden: the completion label, the reading and MCQs switch, and the panels behind them. Nothing appears until the script has something to put in it, which is why a slow connection shows a status line and not a half-drawn page."
+      },
+      {
+        "type": "h",
+        "text": "Step 1. Eight kinds of block, one switch"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 90-102",
+        "lines": [
+          "function renderBlock(block) {",
+          "  switch (block.type) {",
+          "    case \"heading\": {",
+          "      const level = Math.min(6, Math.max(2, block.level || 2));",
+          "      return createTextElement(`h${level}`, block.text);",
+          "    }",
+          "    case \"paragraph\":",
+          "      return createTextElement(\"p\", block.text);",
+          "    case \"citation\": {",
+          "      const citation = createTextElement(\"p\", block.text);",
+          "      citation.className = \"lecture-citation\";",
+          "      return citation;",
+          "    }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A heading, a paragraph, a citation. Three cases, three one-line elements. The heading clamps its own level: whatever the data says, it can never be an h1, because the lecture title is the h1 on that page, and it can never go below h6."
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 103-121",
+        "lines": [
+          "    case \"list\": {",
+          "      const list = document.createElement(block.ordered ? \"ol\" : \"ul\");",
+          "      if (block.layout === \"columns\") list.className = \"lecture-list-columns\";",
+          "      for (const [index, text] of block.items.entries()) {",
+          "        const item = createTextElement(\"li\", text);",
+          "        const nested = block.nested?.[index];",
+          "        if (nested?.length) {",
+          "          const sublist = document.createElement(\"ul\");",
+          "          for (const subText of nested) sublist.append(createTextElement(\"li\", subText));",
+          "          item.append(sublist);",
+          "        }",
+          "        const number = block.itemNumbers?.[index];",
+          "        if (block.ordered && Number.isInteger(number)) {",
+          "          item.value = number;",
+          "        }",
+          "        list.append(item);",
+          "      }",
+          "      return list;",
+          "    }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The list case is the first one with real decisions in it: ordered or not, one column or several, a nested list under any item, and an item number that the data can override. That last one matters when a source numbers its list from twenty and the page must not renumber it from one."
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 122-142",
+        "lines": [
+          "    case \"table\":",
+          "      return renderTable(block);",
+          "    case \"callout\": {",
+          "      const box = document.createElement(\"aside\");",
+          "      box.className = `lecture-callout lecture-callout-${block.variant || \"key\"}`;",
+          "      if (block.title) box.append(createTextElement(\"h2\", block.title));",
+          "      if (block.text) box.append(createTextElement(\"p\", block.text));",
+          "      if (block.items) {",
+          "        const list = document.createElement(\"ul\");",
+          "        for (const text of block.items) list.append(createTextElement(\"li\", text));",
+          "        box.append(list);",
+          "      }",
+          "      return box;",
+          "    }",
+          "    case \"details\": {",
+          "      const details = document.createElement(\"details\");",
+          "      details.className = \"lecture-details\";",
+          "      details.append(createTextElement(\"summary\", block.summary));",
+          "      details.append(createTextElement(\"p\", block.text));",
+          "      return details;",
+          "    }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Table hands off to its own function, and callout and details are each one small element: an aside with a variant class, and a native details that opens without any JavaScript. Two callouts exist in the whole site, against 161,969 paragraphs, so these cases are cheap insurance rather than the main road."
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 143-160",
+        "lines": [
+          "    case \"figure\": {",
+          "      const figure = document.createElement(\"figure\");",
+          "      const image = document.createElement(\"img\");",
+          "      image.src = block.assetPath;",
+          "      image.alt = block.alt ?? block.caption ?? \"\";",
+          "      image.loading = \"lazy\";",
+          "      image.width = block.width;",
+          "      image.height = block.height;",
+          "      if (block.detailAssetPath) {",
+          "        const link = document.createElement(\"a\");",
+          "        link.href = block.detailAssetPath;",
+          "        link.target = \"_blank\";",
+          "        link.rel = \"noopener\";",
+          "        link.append(image);",
+          "        figure.append(link);",
+          "      } else {",
+          "        figure.append(image);",
+          "      }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Figure is the one that shows pictures: 1,708 of them across the site's 1,564 lecture files. The image is lazy, it carries its width and height so the page does not jump as it loads, and when the data gives a detailAssetPath the picture becomes a link to the full-size version. A block type the switch does not know returns nothing at all, and the page skips it instead of printing a hole."
+      },
+      {
+        "type": "h",
+        "text": "Step 2. renderTable: the only nested markup on the page"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 68-88",
+        "lines": [
+          "function renderTable(block) {",
+          "  const wrapper = document.createElement(\"div\");",
+          "  const table = document.createElement(\"table\");",
+          "  const header = table.createTHead().insertRow();",
+          "  const body = table.createTBody();",
+          "",
+          "  wrapper.className = \"lecture-table\";",
+          "  for (const column of block.columns) {",
+          "    const cell = createTextElement(\"th\", column);",
+          "    cell.scope = \"col\";",
+          "    header.append(cell);",
+          "  }",
+          "  for (const values of block.rows) {",
+          "    const row = body.insertRow();",
+          "    for (const value of values) {",
+          "      row.insertCell().textContent = value;",
+          "    }",
+          "  }",
+          "  wrapper.append(table);",
+          "  return wrapper;",
+          "}"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "createTHead and createTBody",
+            "text": "the header row is built through the table API, so the browser keeps the header and the body as separate sections."
+          },
+          {
+            "term": "cell.scope = \"col\"",
+            "text": "one attribute, and a screen reader can tell you which column a number belongs to."
+          },
+          {
+            "term": "The wrapper div",
+            "text": "a table wider than a phone has to scroll sideways inside something. This is that something."
+          },
+          {
+            "term": "textContent",
+            "text": "every cell is text, never markup. A lecture file cannot inject an element into the page through a table."
+          }
+        ]
+      },
+      {
+        "type": "h",
+        "text": "Step 3. Two views, and the questions that wait"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 15-22",
+        "lines": [
+          "function setupLectureViews(semester, lectureId) {",
+          "  const viewSwitch = document.getElementById(\"lecture-switch\");",
+          "  const readingButton = document.getElementById(\"reading-button\");",
+          "  const mcqButton = document.getElementById(\"mcq-button\");",
+          "  const readingPanel = document.getElementById(\"reading-panel\");",
+          "  const mcqPanel = document.getElementById(\"mcq-panel\");",
+          "",
+          "  let questionsRequested = false;"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Five containers, and one flag. The flag is the whole reason a lecture opens quickly: the reading panel is what you came for, and the question bank for a semester is a much bigger file."
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 24-43",
+        "lines": [
+          "  async function displayQuestions() {",
+          "    questionsRequested = true;",
+          "    const status = createTextElement(\"p\", \"Loading MCQs…\");",
+          "    status.setAttribute(\"role\", \"status\");",
+          "    mcqPanel.append(status);",
+          "",
+          "    try {",
+          "      const bank = await loadPracticeQuestions(semester);",
+          "      const questions = bank.filter(question => question.lectureIds.includes(lectureId));",
+          "      if (questions.length === 0) {",
+          "        status.textContent = \"No MCQs for this lecture yet.\";",
+          "        return;",
+          "      }",
+          "      const items = questions.map((question, index) => renderQuestion(question, index));",
+          "      mcqPanel.replaceChildren(...items);",
+          "    } catch {",
+          "      questionsRequested = false;",
+          "      status.textContent = \"MCQs could not be loaded.\";",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "questionsRequested = true",
+            "text": "set before the load, so a second click cannot start a second request."
+          },
+          {
+            "term": "bank.filter(...lectureIds.includes(lectureId))",
+            "text": "the bank holds every question in the semester; this keeps the ones that name this lecture."
+          },
+          {
+            "term": "The empty state",
+            "text": "a lecture with no questions says so, in the panel, rather than showing an empty list."
+          },
+          {
+            "term": "The catch",
+            "text": "on failure the flag goes back to false, so the button works again instead of being dead for the rest of the visit."
+          }
+        ]
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 45-58",
+        "lines": [
+          "  function showView(showMcqs) {",
+          "    const mcqsAreVisible = !mcqPanel.hidden;",
+          "    if (showMcqs === mcqsAreVisible) return;",
+          "",
+          "    const wasPinned = viewSwitch.getBoundingClientRect().top <= 0;",
+          "    readingPanel.hidden = showMcqs;",
+          "    mcqPanel.hidden = !showMcqs;",
+          "    readingButton.classList.toggle(\"active\", !showMcqs);",
+          "    mcqButton.classList.toggle(\"active\", showMcqs);",
+          "    readingButton.setAttribute(\"aria-pressed\", String(!showMcqs));",
+          "    mcqButton.setAttribute(\"aria-pressed\", String(showMcqs));",
+          "",
+          "    if (wasPinned) lectureTitle.scrollIntoView({ block: \"start\" });",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "showView keeps four things in agreement: which panel is hidden, which button looks active, what each button says to a screen reader, and where the page is scrolled. That last line is the one you feel: the switch is sticky, so if you are scrolled past it and change view, you would otherwise be left halfway down a panel you have not seen."
+      },
+      {
+        "type": "h",
+        "text": "Step 4. showLecture: load the file, check it, draw it"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 183-203",
+        "lines": [
+          "async function showLecture(lecture, semester) {",
+          "  lectureTitle.textContent = lecture.title;",
+          "  document.title = `${lecture.title} | RxFlow`;",
+          "  lectureBack.href = `library.html?from=${encodeURIComponent(lecture.id)}`;",
+          "",
+          "  try {",
+          "    await loadScript(`content/${semester}/lectures/${encodeURIComponent(lecture.id)}.js`);",
+          "    const data = window.lectureData;",
+          "    if (data?.id !== lecture.id) throw new Error(\"Invalid lecture content.\");",
+          "",
+          "    const content = document.createDocumentFragment();",
+          "    for (const warning of data.contentWarnings) {",
+          "      content.append(createTextElement(\"p\", warning));",
+          "    }",
+          "    const renderedBlocks = [];",
+          "    for (const block of data.blocks) {",
+          "      const element = renderBlock(block);",
+          "      renderedBlocks.push(element ?? null);",
+          "      if (element) content.append(element);",
+          "    }",
+          "    lectureContent.append(content);"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "document.title",
+            "text": "the browser tab names the lecture, which is what a bookmark or a shared link carries."
+          },
+          {
+            "term": "lectureBack.href",
+            "text": "the back link already knows the id, so the library can open the right row and land you back where you were."
+          },
+          {
+            "term": "data?.id !== lecture.id",
+            "text": "the file you loaded has to be the lecture you asked for. One comparison stops the wrong content being drawn under the right title."
+          },
+          {
+            "term": "contentWarnings first",
+            "text": "if the source needs a warning, it goes above everything else, not at the end."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Below that, the page keeps every element it just made in an array, in order, and uses it for one thing: a link can carry ?block=17, and the page will highlight the eighteenth block and scroll it to the middle of the screen. That is how a note in Notion can point at one paragraph of a lecture."
+      },
+      {
+        "type": "p",
+        "text": "Last, the review status. A lecture file can say it needs review, and the page prints that under the title rather than letting a checked-looking page imply the content was verified."
+      },
+      {
+        "type": "h",
+        "text": "Step 5. openLecture: finding the lecture that the link names"
+      },
+      {
+        "type": "p",
+        "text": "This is the part of the file that earns its length. A lecture link is just an id in a query string, and ids travel: through chats, through Notion, through old bookmarks, and through a site that has been reorganised more than once. So the page does not trust the id on its own."
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 254-284",
+        "lines": [
+          "async function openLecture() {",
+          "  const params = new URLSearchParams(location.search);",
+          "  const lectureId = params.get(\"id\");",
+          "  const prefix = lectureId?.split(\"-\")[0];",
+          "  if (!lectureId) {",
+          "    // A link with no id at all cannot be resolved. Send the reader back to the",
+          "    // library instead of calling a lecture out of date.",
+          "    location.replace(`library.html?semester=${encodeURIComponent(getSelectedSemester())}`);",
+          "    return;",
+          "  }",
+          "",
+          "  // The catalog that drew the link comes first, then the id's own prefix, then",
+          "  // every other catalog: a lecture opens wherever it actually lives.",
+          "  const linkSemester = params.get(\"semester\");",
+          "  const candidates = [linkSemester, prefix]",
+          "    .filter((value, index, all) => isSupportedSemester(value) && all.indexOf(value) === index);",
+          "",
+          "  let semester = null;",
+          "  let found = null;",
+          "  for (const candidate of candidates) {",
+          "    found = findLecture(await loadCatalog(candidate), lectureId);",
+          "    if (!found) {",
+          "      // A cached catalog can hand out an id this page cannot see; one read that",
+          "      // skips the cache settles whether the link is really dead.",
+          "      found = findLecture(await loadCatalog(candidate, { fresh: true }), lectureId);",
+          "    }",
+          "    if (found) {",
+          "      semester = candidate;",
+          "      break;",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "The candidates",
+            "text": "the semester the link came from first, then the prefix inside the id, deduplicated. Those are the two best guesses and they cost nothing."
+          },
+          {
+            "term": "fresh: true",
+            "text": "if a candidate's catalogue says no, the page asks that same catalogue again with the cache skipped. A cached catalogue can hand out an id the page cannot see."
+          },
+          {
+            "term": "findLectureElsewhere",
+            "text": "only then does it read the other catalogues, because a lecture opens wherever it actually lives, not where the link claims."
+          },
+          {
+            "term": "canonicalId",
+            "text": "when two ids were merged, the old one redirects to the kept one, so every old link keeps working."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "If nothing matches, the page says the link is out of date and prints the id it could not find. That small line is deliberate: it is the only thing that tells you which of your links was wrong."
+      },
+      {
+        "type": "h",
+        "text": "Step 6. The tick at the top of the page"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 306-321",
+        "lines": [
+          "  const completion = document.getElementById(\"lecture-completion\");",
+          "  if (!document.body.classList.contains(\"embedded\")) {",
+          "    const completed = readLectureCompletion();",
+          "    const text = createTextElement(\"span\", completed.has(lecture.id) ? \"Completed\" : \"Mark as complete\");",
+          "    const checkbox = createLectureCompletion(lecture.id, lecture.title, completed, checked => {",
+          "      text.textContent = checked ? \"Completed\" : \"Mark as complete\";",
+          "    });",
+          "    completion.append(checkbox, text);",
+          "    syncLectureCompletionFromAccount().then((fresh) => {",
+          "      if (!fresh) return;",
+          "      const done = fresh.has(lecture.id);",
+          "      checkbox.checked = done;",
+          "      text.textContent = done ? \"Completed\" : \"Mark as complete\";",
+          "    });",
+          "    completion.hidden = false;",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The completion control is the same one the library draws, from the same two functions in js/library-catalog.js: one checkbox, one local write, one account write. The page adds two things of its own. The label changes from \"Mark as complete\" to \"Completed\" as you tick it, and after the page is already drawn it asks the account whether this lecture was finished elsewhere, and ticks itself if it was."
+      },
+      {
+        "type": "h",
+        "text": "One line worth its own minute"
+      },
+      {
+        "type": "code",
+        "file": "js/lecture.js · lines 1-8",
+        "lines": [
+          "if (new URLSearchParams(location.search).has(\"embed\")) {",
+          "  document.body.classList.add(\"embedded\");",
+          "  document.addEventListener(\"keydown\", event => {",
+          "    // \"*\" because a file:// page has the origin \"null\", which is not a valid target origin.",
+          "    // The parent checks that the message comes from this frame's window.",
+          "    if (event.key === \"Escape\") window.parent.postMessage({ lecturePanel: \"close\" }, \"*\");",
+          "  });",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A lecture page can also open inside a panel on another page. In that mode the body gets a class the CSS uses to drop the header and the margins, and Escape tells the parent window to close the panel. The comment explains the \"*\": a page opened from a local file has the origin \"null\", which is not a valid target origin, so the message is sent to any parent and the parent is the one that checks where it came from."
+      },
+      {
+        "type": "h",
+        "text": "What this lesson leaves for later"
+      },
+      {
+        "type": "p",
+        "text": "The MCQs view draws its questions with renderQuestion and displayPracticeList, which live in js/practice.js and js/module-practice.js. That is the next lesson's subject, and nothing in it changes what you learned here: it is another switch over data, into another set of elements."
+      },
+      {
+        "type": "check",
+        "items": [
+          "Say what a lecture file contains, in one sentence, without naming a single field.",
+          "Say which two containers on lecture.html are hidden until the script has something to put in them.",
+          "Say why the question bank loads on a click instead of with the page.",
+          "Say what ?block=17 does and where the page remembers the elements it needs for it.",
+          "Say what the page tries, in order, before it decides a lecture link is dead."
+        ]
+      },
+      {
+        "type": "note",
+        "text": "The screenshots and the code pages are from new-web at f35001b, the same code you have on your machine; js/lecture.js and lecture.html are unchanged in the current main (7e11d6f). Every excerpt above was cut from that file by line number, not retyped."
+      }
+    ]
   }
 ];
