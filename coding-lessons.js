@@ -3125,5 +3125,716 @@ export const lessons = [
         "text": "The video was recorded against the earlier build, and the line numbers in the text follow the current one: every excerpt above was cut from js/lecture.js at cee72f1 by line number, not retyped."
       }
     ]
+  },
+  {
+    "id": "lesson-7",
+    "day": 7,
+    "date": "15 Dec 2026",
+    "title": "practice.js: one question becomes a card, and your answer survives the page",
+    "tagline": "A radio group, a reveal, a lecture in a dialog, and a score that counts what you answered rather than what you skipped.",
+    "blocks": [
+      {
+        "type": "note",
+        "text": "The video for this lesson is coming, and it will be added to this same page when it is ready."
+      },
+      {
+        "type": "p",
+        "text": "The practice panel is where the studying actually happens: 7,701 questions across ten semesters, drawn one card at a time. Two files run it. js/practice.js is 276 lines and knows how to draw one question. js/module-practice.js is 432 lines and knows how to run a session over a list of them: what to save, what to shuffle, and what to say at the end. lecture.html, library.html and exam-practice.html all load practice.js; only the library loads module-practice.js."
+      },
+      {
+        "type": "note",
+        "text": "The whole idea in one sentence: a question is a card with a prompt, options and a line of feedback, and nearly everything else in these two files is about remembering which card you answered and putting it back when you return."
+      },
+      {
+        "type": "h",
+        "text": "What the panel is given"
+      },
+      {
+        "type": "p",
+        "text": "Neither file invents a question. The bank arrives as one script per semester, and loadPracticeQuestions is the only place that knows its shape. There are two shapes in the data: the newer window.practiceQuestions, and the older window.lectureMcqs, an object keyed by lecture id. Both come out of here as one flat list, and every question from the old shape gets its lecture id attached on the way through, because everything downstream filters by that id."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 265-276",
+        "lines": [
+          "async function loadPracticeQuestions(semester) {",
+          "  await loadScript(`content/${semester}/mcqs.js`);",
+          "  if (Array.isArray(window.practiceQuestions)) return withUniqueOptionLists(resolvePlacements(window.practiceQuestions));",
+          "",
+          "  const legacyBank = window.lectureMcqs;",
+          "  if (!legacyBank || typeof legacyBank !== \"object\" || Array.isArray(legacyBank)) {",
+          "    throw new Error(\"Invalid MCQ bank.\");",
+          "  }",
+          "  return withUniqueOptionLists(Object.entries(legacyBank).flatMap(([lectureId, questions]) =>",
+          "    questions.map(question => ({ ...question, lectureIds: [lectureId] }))",
+          "  ));",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Three of the ten semesters have no bank at all, and 402, the semester the app opens on, holds three questions. So the empty state you will meet further down is not hypothetical. Most of what you can practise comes from 101, 102, 201 and 202, which carry 2,043, 1,253, 1,720 and 1,004 questions between them."
+      },
+      {
+        "type": "h",
+        "text": "Step 1. One question, one card"
+      },
+      {
+        "type": "p",
+        "text": "renderQuestion is the heart of the file. It builds one section, and every part of that section is named and configured before anything is appended to it."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 132-150",
+        "lines": [
+          "function renderQuestion(question, index, session) {",
+          "  const card = document.createElement(\"section\");",
+          "  const prompt = createTextElement(\"h3\", `${index + 1}. ${question.question}`);",
+          "  const feedback = document.createElement(\"p\");",
+          "  const citations = createCitations(question);",
+          "  const options = [];",
+          "  card.className = \"mcq-question\";",
+          "  // So a search result can land on this exact question.",
+          "  card.dataset.questionId = questionKey(question);",
+          "  prompt.className = \"mcq-prompt\";",
+          "  renderedQuestionCount += 1;",
+          "  prompt.id = `mcq-prompt-${renderedQuestionCount}`;",
+          "  card.setAttribute(\"role\", \"group\");",
+          "  card.setAttribute(\"aria-labelledby\", prompt.id);",
+          "  feedback.className = \"mcq-feedback\";",
+          "  feedback.setAttribute(\"role\", \"status\");",
+          "  card.append(prompt);",
+          "  const badge = createQuestionBadge(question);",
+          "  if (badge) card.append(badge);"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "card.dataset.questionId",
+            "text": "questionKey comes from js/content-utils.js, and this attribute is what lets a search result land on one exact question."
+          },
+          {
+            "term": "prompt.id and aria-labelledby",
+            "text": "the card is a group whose name is the question itself, so a screen reader reads the stem with every option instead of reading the options alone."
+          },
+          {
+            "term": "role=\"status\" on the feedback line",
+            "text": "the verdict is announced when it changes, without moving focus away from the option you clicked."
+          },
+          {
+            "term": "createQuestionBadge",
+            "text": "1,937 questions in the bank carry an exam badge and 3,002 carry an importance, and this badge is the only place either shows."
+          }
+        ]
+      },
+      {
+        "type": "p",
+        "text": "There is a comment just above the function that explains why the card is a section and not a fieldset, and it is worth its own minute, because it is a layout bug written down."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 124-130",
+        "lines": [
+          "// One card per question. The prompt used to be a <legend>, which the browser lays",
+          "// out in the fieldset's border area: the card's own background started below it,",
+          "// so the first line of the question sat on the page background, looked detached",
+          "// from the options, and could be clipped by the sticky bar above it. A section",
+          "// with its own heading keeps the stem, the options and the feedback inside one",
+          "// card, and the radio group keeps its name through aria-labelledby.",
+          "let renderedQuestionCount = 0;"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The prompt used to be a legend inside a fieldset. The browser lays a legend out in the border area of its fieldset, so the card's own background started below the question, the first line sat on the page background, and on a phone it could be clipped by the sticky bar. A section with its own heading keeps the stem, the options and the feedback inside one box, and aria-labelledby keeps the radio group's name."
+      },
+      {
+        "type": "h",
+        "text": "Step 2. The reveal"
+      },
+      {
+        "type": "p",
+        "text": "Answering runs one function. It decides what to say, and then, if there is a session behind the card, it freezes the card so the answer cannot be changed."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 152-169",
+        "lines": [
+          "  function revealAnswer(value) {",
+          "    if (!question.correctOptionId) {",
+          "      feedback.textContent = question.explanation;",
+          "    } else {",
+          "      const result = value === question.correctOptionId ? \"Correct.\" : \"Incorrect.\";",
+          "      feedback.textContent = `${result} ${question.explanation ?? \"\"}`;",
+          "    }",
+          "    if (citations) citations.hidden = false;",
+          "    if (!session) return;",
+          "    for (const input of options) {",
+          "      input.disabled = true;",
+          "      input.checked = input.value === value;",
+          "      input.parentElement.classList.toggle(\"answer-correct\", input.value === question.correctOptionId);",
+          "      input.parentElement.classList.toggle(\"answer-incorrect\",",
+          "        Boolean(question.correctOptionId) && input.checked && input.value !== question.correctOptionId);",
+          "    }",
+          "    if (check) check.hidden = true;",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Three cases live in there. A question with no correct answer prints only its explanation, which is what the 49 unscored questions in the bank do. A right answer prints Correct and the explanation. A wrong one prints Incorrect and the same explanation. The citations, if the question has any, only appear now, and 754 questions carry one."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 172-189",
+        "lines": [
+          "  for (const option of question.options) {",
+          "    const label = document.createElement(\"label\");",
+          "    const input = document.createElement(\"input\");",
+          "    input.type = \"radio\";",
+          "    input.name = `question-${index}`;",
+          "    input.value = option.id;",
+          "    input.addEventListener(\"change\", () => {",
+          "      if (session && !session.instant) {",
+          "        check.disabled = false;",
+          "        return;",
+          "      }",
+          "      revealAnswer(input.value);",
+          "      if (session) session.onAnswer(input.value);",
+          "    });",
+          "    label.append(input, createTextElement(\"span\", option.text));",
+          "    options.push(input);",
+          "    card.append(label);",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Each option is a label wrapping a radio, so the whole row is clickable, not just the dot. With a session that is not in instant mode, a change only enables the Check answer button; the reveal waits for the click. In instant mode, which is how the module feed runs, the change reveals at once and reports the answer to the session."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 191-206",
+        "lines": [
+          "  if (session && !session.instant) {",
+          "    check = createTextElement(\"button\", \"Check answer\");",
+          "    check.className = \"primary-button\";",
+          "    check.type = \"button\";",
+          "    check.disabled = true;",
+          "    check.addEventListener(\"click\", () => {",
+          "      const selected = options.find(input => input.checked);",
+          "      if (!selected) return;",
+          "      revealAnswer(selected.value);",
+          "      session.onAnswer(selected.value);",
+          "    });",
+          "    card.append(check);",
+          "  }",
+          "  card.append(feedback);",
+          "  if (citations) card.append(citations);",
+          "  if (session && session.answer !== undefined) revealAnswer(session.answer);"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The last line is the one that makes a returning session work. If the session already holds an answer for this question, the card reveals it while it is being built, before you have touched anything, so a set you left half done comes back looking the way you left it."
+      },
+      {
+        "type": "h",
+        "text": "Step 3. The written question"
+      },
+      {
+        "type": "p",
+        "text": "Not every question has options. 78 of the 7,701 are written answers, and they get their own small renderer."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 210-229",
+        "lines": [
+          "function renderWrittenQuestion(question, index) {",
+          "  const card = document.createElement(\"article\");",
+          "  card.className = \"mcq-question written-question\";",
+          "  card.dataset.questionId = questionKey(question);",
+          "  const prompt = createTextElement(\"p\", `${index + 1}. ${question.question}`);",
+          "  prompt.className = \"written-prompt\";",
+          "  card.append(prompt);",
+          "  if (question.examBadge) card.append(createQuestionBadge(question));",
+          "",
+          "  const reveal = document.createElement(\"details\");",
+          "  const summary = createTextElement(\"summary\", \"Show answer\");",
+          "  const savedOption = question.options.find(option => option.id === question.correctOptionId);",
+          "  const answer = question.writtenAnswer ?? savedOption?.text ?? \"Answer unavailable.\";",
+          "  reveal.append(summary, createTextElement(\"p\", answer));",
+          "  reveal.addEventListener(\"toggle\", () => {",
+          "    summary.textContent = reveal.open ? \"Hide answer\" : \"Show answer\";",
+          "  });",
+          "  card.append(reveal);",
+          "  return card;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "It is a details element, closed, with the answer inside. The summary line renames itself when you open it, so a closed card says Show answer and an open one says Hide answer. There is no radio group, no feedback line and nothing to score, which is why isCorrect in the other file asks about correctOptionId before it asks anything else."
+      },
+      {
+        "type": "h",
+        "text": "Step 4. Two options that read the same"
+      },
+      {
+        "type": "p",
+        "text": "This next pair of functions is a repair, and it was written because of a complaint. A source file carried the same option twice, once as ESV and once as ESV. with the full stop, and a student who picked the copy that was not the key was told they were wrong for choosing the right thing."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 236-259",
+        "lines": [
+          "function optionKey(text) {",
+          "  return String(text ?? \"\").trim().toLowerCase().replace(/\\s+/g, \" \").replace(/[.,;:]+$/, \"\");",
+          "}",
+          "",
+          "function withUniqueOptions(question) {",
+          "  if (!Array.isArray(question?.options) || question.options.length < 2) return question;",
+          "  const kept = [];",
+          "  const byKey = new Map();",
+          "  for (const option of question.options) {",
+          "    const key = optionKey(option?.text);",
+          "    const existing = byKey.get(key);",
+          "    if (!existing) {",
+          "      byKey.set(key, option);",
+          "      kept.push(option);",
+          "      continue;",
+          "    }",
+          "    // The twin the key points at is the one worth keeping.",
+          "    if (option.id === question.correctOptionId && existing.id !== question.correctOptionId) {",
+          "      kept[kept.indexOf(existing)] = option;",
+          "      byKey.set(key, option);",
+          "    }",
+          "  }",
+          "  return kept.length === question.options.length ? question : { ...question, options: kept };",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "optionKey lowercases the text, collapses spaces and strips trailing punctuation, so the two copies collide on one key. withUniqueOptions keeps one of them, and when the key points at the copy it is about to drop, it swaps that copy in and drops the other. The count check at the end means a question with nothing to repair is returned as it was, not copied."
+      },
+      {
+        "type": "p",
+        "text": "Honesty about this one: the guard is insurance now, not a live bug. In today's data it finds nothing. No question in any semester has two options that read the same, so this code does not run on a normal page load. It stays because the banks are generated from source files and the next import can bring the twins back, and because the failure it prevents is silent and unfair rather than loud."
+      },
+      {
+        "type": "h",
+        "text": "Step 5. A lecture inside a dialog"
+      },
+      {
+        "type": "p",
+        "text": "A question can point at the passage it came from, and the passage opens without leaving the quiz. That is a dialog with an iframe inside it, built once, the first time a citation is opened."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 29-51",
+        "lines": [
+          "function createLecturePanel() {",
+          "  const panel = document.createElement(\"dialog\");",
+          "  const close = createTextElement(\"button\", \"X\");",
+          "  const frame = document.createElement(\"iframe\");",
+          "  panel.id = \"lecture-panel\";",
+          "  panel.className = \"lecture-panel\";",
+          "  close.type = \"button\";",
+          "  close.className = \"lecture-panel-close\";",
+          "  close.setAttribute(\"aria-label\", \"Close lecture\");",
+          "  frame.title = \"Lecture\";",
+          "  panel.append(close, frame);",
+          "",
+          "  // X button and Escape both just close the dialog; the \"close\" event below tidies up.",
+          "  close.addEventListener(\"click\", closeLecturePanel);",
+          "  panel.addEventListener(\"close\", () => {",
+          "    frame.contentWindow.location.replace(\"about:blank\");",
+          "    document.body.style.overflow = \"\";",
+          "    // Remove the history entry we added on open, so Back does not land on a dead step.",
+          "    if (lecturePanelOpenedFromHistory) {",
+          "      lecturePanelOpenedFromHistory = false;",
+          "      history.back();",
+          "    }",
+          "  });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The close event is where the tidying happens: the frame is blanked so the lecture stops running behind a closed panel, the page's scroll is handed back, and if this panel put a history entry there, it steps back over it."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 52-58",
+        "lines": [
+          "  // Escape pressed while the lecture inside the frame has focus: the frame sends us a message.",
+          "  // The frame is identified by its window, not by origin: on file:// every origin is \"null\",",
+          "  // so an origin check either passes for anything or fails for the real frame.",
+          "  window.addEventListener(\"message\", event => {",
+          "    if (event.source !== frame.contentWindow) return;",
+          "    if (event.data?.lecturePanel === \"close\") close.click();",
+          "  });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "This is the other half of the block you saw in lesson 6. The lecture page, opened with embed=1, listens for Escape and posts a message to its parent window. Here the parent accepts that message only from its own frame, and it identifies the frame by window rather than by origin, because a page opened from a file has the origin null, and an origin check would either pass for anything or fail for the real frame."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 64-89",
+        "lines": [
+          "function openLecturePanel(citation, { fromHistory = false } = {}) {",
+          "  if (!lecturePanel) createLecturePanel();",
+          "  lecturePanelCitation = citation;",
+          "  // A name the screen reader can announce when the dialog opens.",
+          "  lecturePanel.setAttribute(\"aria-label\", `Lecture passage from ${citation.lectureTitle}`);",
+          "  // replace() loads the page without adding a browser-history step, so Back stays simple.",
+          "  lecturePanelFrame.contentWindow.location.replace(`lecture.html?id=${encodeURIComponent(citation.lectureId)}&block=${citation.blockIndex}&embed=1`);",
+          "  document.body.style.overflow = \"hidden\";",
+          "  if (!lecturePanel.open) lecturePanel.showModal();",
+          "  if (fromHistory) {",
+          "    lecturePanelOpenedFromHistory = true;",
+          "    return;",
+          "  }",
+          "  if (!lecturePanelOpenedFromHistory) {",
+          "    // Keep the passage itself in the entry: memory alone loses it on reload.",
+          "    history.pushState({",
+          "      lecturePanel: true,",
+          "      citation: {",
+          "        lectureId: citation.lectureId,",
+          "        blockIndex: citation.blockIndex,",
+          "        lectureTitle: citation.lectureTitle",
+          "      }",
+          "    }, \"\");",
+          "    lecturePanelOpenedFromHistory = true;",
+          "  }",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The frame is loaded with replace() so that opening a passage adds no history step of its own, and the panel then pushes one entry carrying the citation itself, not just a flag. That is why Back closes the panel instead of leaving the page."
+      },
+      {
+        "type": "code",
+        "file": "js/practice.js · lines 91-102",
+        "lines": [
+          "function restoreLecturePanel(state) {",
+          "  if (state?.lecturePanel) {",
+          "    const citation = state.citation ?? lecturePanelCitation;",
+          "    if (citation) openLecturePanel(citation, { fromHistory: true });",
+          "    return;",
+          "  }",
+          "  lecturePanelOpenedFromHistory = false;",
+          "  closeLecturePanel();",
+          "}",
+          "",
+          "window.addEventListener(\"popstate\", event => restoreLecturePanel(event.state));",
+          "restoreLecturePanel(history.state);"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "restoreLecturePanel runs at load as well as on popstate, so a reload with the panel open lands with the same passage open again, from the citation kept in the history entry."
+      },
+      {
+        "type": "h",
+        "text": "Step 6. Answers that survive the page"
+      },
+      {
+        "type": "p",
+        "text": "Saving is the other file's job, and it starts with a key, because two semesters must not write over each other."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 7-31",
+        "lines": [
+          "function answersKey(key) {",
+          "  return accountKey(getSelectedSemester() + \":answers:\" + key);",
+          "}",
+          "",
+          "function readSavedAnswers(storeKey) {",
+          "  if (!storeKey) return {};",
+          "  try {",
+          "    const raw = localStorage.getItem(answersKey(storeKey)) ??",
+          "      localStorage.getItem(accountKey(\"rxflow-mcq-answers:\" + storeKey));",
+          "    const parsed = raw ? JSON.parse(raw) : null;",
+          "    return parsed && typeof parsed === \"object\" ? parsed : {};",
+          "  } catch {",
+          "    return {};",
+          "  }",
+          "}",
+          "",
+          "function writeSavedAnswers(storeKey, saved) {",
+          "  if (!storeKey) return true;",
+          "  try {",
+          "    localStorage.setItem(answersKey(storeKey), JSON.stringify(saved));",
+          "    return true;",
+          "  } catch {",
+          "    return false;",
+          "  }",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "accountKey comes from js/progress.js and prefixes the key with the account; the semester goes in front of the set key, so 101 and 201 can hold different answers to the same set name. The second read is a legacy key, kept so answers saved before the key was renamed are still found. Read and write are both wrapped in try/catch, because local storage can be full or switched off, and the panel needs to keep working when it is."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 42-66",
+        "lines": [
+          "function snapshotAnswers(answers) {",
+          "  const saved = {};",
+          "  for (const [question, optionId] of answers) {",
+          "    const option = (question.options ?? []).find(entry => entry.id === optionId);",
+          "    if (!option) continue;",
+          "    // The text is stored with the id: a duplicate option may be dropped later,",
+          "    // and the answer still has to point at the copy that stayed.",
+          "    saved[questionKey(question)] = { id: option.id, text: option.text };",
+          "  }",
+          "  return saved;",
+          "}",
+          "",
+          "function restoreAnswers(questions, storeKey) {",
+          "  const saved = readSavedAnswers(storeKey);",
+          "  const answers = new Map();",
+          "  for (const question of questions) {",
+          "    const entry = saved[questionKey(question)] ?? saved[oldPromptKey(question)];",
+          "    if (!entry) continue;",
+          "    const options = question.options ?? [];",
+          "    const match = options.find(option => optionKey(option.text) === optionKey(entry.text)) ??",
+          "      options.find(option => option.id === entry.id);",
+          "    if (match) answers.set(question, match.id);",
+          "  }",
+          "  return answers;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "snapshotAnswers stores the option's text next to its id, and that is deliberate: a duplicate option may be dropped later, and the answer still has to point at the copy that stayed. restoreAnswers then matches by text first and by id second, which is what lets a saved answer survive a re-import that renumbers the options underneath it."
+      },
+      {
+        "type": "h",
+        "text": "Step 7. Sets, and a session made of the topics you pick"
+      },
+      {
+        "type": "p",
+        "text": "groupCollections turns a flat list into one row per set, named Subject · Topic from the source names, sorted, and it keeps the set's key on the row, because that key is what the answers are saved under."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 80-100",
+        "lines": [
+          "function groupCollections(questions, subjectTitle, moduleTitle) {",
+          "  const groups = new Map();",
+          "  for (const question of questions) {",
+          "    const set = describeQuestionSet(question, subjectTitle);",
+          "    if (!groups.has(set.key)) {",
+          "      groups.set(set.key, {",
+          "        // The key is what the answers are saved under, so the row keeps it.",
+          "        key: set.key,",
+          "        kind: set.kind,",
+          "        topic: set.topic,",
+          "        year: set.year,",
+          "        subject: set.subject || moduleTitle || \"\",",
+          "        questions: [],",
+          "      });",
+          "    }",
+          "    groups.get(set.key).questions.push(question);",
+          "  }",
+          "  return [...groups.values()]",
+          "    .map(collection => ({ ...collection, name: setLabel(collection.subject, collection.topic) }))",
+          "    .sort(compareSets);",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The naming and the sort live in js/mcq-sets.js. This function only groups and carries the key through."
+      },
+      {
+        "type": "p",
+        "text": "Mixed practice sits above every set, and its key cannot come from a row, because the list is built fresh each time you tick topics."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 70-77",
+        "lines": [
+          "function mixedStoreKey(moduleTitle, questions, key = questionKey) {",
+          "  const seed = questions.map(key).sort().join(\"|\");",
+          "  let hash = 0;",
+          "  for (let index = 0; index < seed.length; index += 1) {",
+          "    hash = (hash * 31 + seed.charCodeAt(index)) % 2147483647;",
+          "  }",
+          "  return `mixed|${moduleTitle}|${questions.length}|${hash}`;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A hash over the question keys, the module title and the count. Pick the same topics tomorrow and the same key comes back, so yesterday's answers are still waiting. Add one topic and it is a new session, which is what you would expect."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 198-224",
+        "lines": [
+          "  form.addEventListener(\"submit\", event => {",
+          "    event.preventDefault();",
+          "    const picked = boxes.filter(entry => entry.box.checked);",
+          "    if (!picked.length) {",
+          "      message.textContent = \"Tick at least one topic first.\";",
+          "      return;",
+          "    }",
+          "    message.textContent = \"\";",
+          "    const pickedQuestions = selectedQuestions();",
+          "    const questions = shuffleQuestions(uniqueQuestions(pickedQuestions));",
+          "    const storeKey = mixedStoreKey(moduleTitle, questions);",
+          "    const oldKey = mixedStoreKey(moduleTitle, pickedQuestions, q =>",
+          "      getSelectedSemester() === \"402\" ? oldPromptKey(q) : questionKey(q));",
+          "    if (oldKey !== storeKey) {",
+          "      try {",
+          "        const imported = localStorage.getItem(accountKey(\"rxflow-mcq-answers:\" + oldKey));",
+          "        if (imported && !localStorage.getItem(answersKey(storeKey))) {",
+          "          localStorage.setItem(answersKey(storeKey), imported);",
+          "        }",
+          "      } catch { /* Local storage is optional. */ }",
+          "    }",
+          "    onStart();",
+          "    openModuleQuiz(quiz, `${moduleTitle} · Mixed practice (${picked.length} ${picked.length === 1 ? \"topic\" : \"topics\"})`, questions, onExit, {",
+          "      topicOf: question => labelByQuestion.get(question) ?? question.subtopic ?? \"NL\",",
+          "      storeKey",
+          "    });",
+          "  });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The handler shuffles and deduplicates before it builds the key, so the same topics picked in a different order are still the same session. The oldKey branch is a migration: it computes the key the 402 banks used before the question ids changed, and copies those answers across once, only if the new key has nothing saved yet."
+      },
+      {
+        "type": "h",
+        "text": "Step 8. The session"
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 251-268",
+        "lines": [
+          "function openModuleQuiz(quiz, moduleTitle, selection, onExit, options = {}) {",
+          "  let questions = selection;",
+          "  const storeKey = options.storeKey ?? \"\";",
+          "  let retrying = false;",
+          "  // Coming back to a set picks up where it was left: the answers saved against",
+          "  // this row are put back before the first question renders.",
+          "  let answers = restoreAnswers(questions, storeKey);",
+          "  let feedObserver = null;",
+          "  quiz.hidden = false;",
+          "",
+          "  const warning = createTextElement(\"p\", \"Answers could not be saved on this device. Leaving this page may lose your changes.\");",
+          "  warning.className = \"quiz-save-warning\";",
+          "  warning.setAttribute(\"role\", \"alert\");",
+          "  warning.hidden = true;",
+          "",
+          "  function remember() {",
+          "    if (!retrying) warning.hidden = writeSavedAnswers(storeKey, snapshotAnswers(answers));",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "openModuleQuiz restores the answers for this row before a single card is drawn. remember() writes the whole map after every answer, and when that write fails the warning appears under the progress bar and says answers may not survive leaving the page."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 399-427",
+        "lines": [
+          "    function renderChunk() {",
+          "      const chunk = questions.slice(rendered, rendered + FEED_CHUNK);",
+          "      for (const question of chunk) {",
+          "        feed.append(createFeedCard(question, rendered));",
+          "        rendered += 1;",
+          "      }",
+          "",
+          "      if (rendered >= questions.length) {",
+          "        if (feedObserver) {",
+          "          feedObserver.disconnect();",
+          "          feedObserver = null;",
+          "        }",
+          "        sentinel.remove();",
+          "      }",
+          "    }",
+          "",
+          "    bar.append(warning);",
+          "    quiz.append(top, bar, feed, sentinel);",
+          "    renderChunk();",
+          "",
+          "    if (typeof IntersectionObserver === \"function\") {",
+          "      feedObserver = new IntersectionObserver(entries => {",
+          "        if (entries.some(entry => entry.isIntersecting)) renderChunk();",
+          "      }, { rootMargin: \"800px 0px\" });",
+          "      feedObserver.observe(sentinel);",
+          "    } else {",
+          "      while (rendered < questions.length) renderChunk();",
+          "    }",
+          ""
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The feed draws twenty cards at a time, and a sentinel at the bottom asks for the next twenty when it comes within 800 pixels of the viewport. That is why a set of two thousand questions opens as fast as a set of ten. If the browser has no IntersectionObserver, the loop just draws everything at once."
+      },
+      {
+        "type": "code",
+        "file": "js/module-practice.js · lines 302-313",
+        "lines": [
+          "    const correct = questions.filter(isCorrect).length;",
+          "    const incorrect = questions.filter(question => question.correctOptionId && answers.has(question) && !isCorrect(question)).length;",
+          "    const answered = questions.filter(question => answers.has(question)).length;",
+          "    const skipped = questions.length - answered;",
+          "    const unscored = answered - correct - incorrect;",
+          "    const card = document.createElement(\"section\");",
+          "    card.className = \"rx-panel quiz-summary\";",
+          "    // The score is over what was answered, not over the whole set. Tapping \"See",
+          "    // results\" after one question used to read 0%, which looks like a failed",
+          "    // attempt instead of an unfinished one.",
+          "    const scoredAnswered = questions.filter(question => question.correctOptionId && answers.has(question)).length;",
+          "    const percent = scoredAnswered ? Math.round(correct / scoredAnswered * 100) : null;"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The summary counts four things, and the percentage is over the questions you answered, not over the whole set. That comment is another complaint written down: tapping See results after one question used to read 0%, which looks like a failed attempt rather than an unfinished one."
+      },
+      {
+        "type": "p",
+        "text": "Retry missed questions starts a separate drill with a fresh map and does not overwrite the saved set. Practice again does reset it, and that is the only thing that does."
+      },
+      {
+        "type": "h",
+        "text": "What this lesson leaves for later"
+      },
+      {
+        "type": "p",
+        "text": "Two neighbours are still outside these files. The sets are named and sorted by js/mcq-sets.js, and every key here is wrapped by accountKey from js/progress.js, which is where the account layer begins. The library page that calls displayPracticeList is the other half of the picture, and the account is the lesson after that."
+      },
+      {
+        "type": "check",
+        "items": [
+          "Say what a question card is made of, in order, without naming a single class.",
+          "Say what happens to a card when a session answers it, and why the inputs are disabled rather than removed.",
+          "Say why the saved answer keeps the option's text as well as its id.",
+          "Say what a mixed practice key is built from, and why it cannot be a row key.",
+          "Say why the score is divided by the questions answered rather than the questions in the set."
+        ]
+      },
+      {
+        "type": "note",
+        "text": "Every excerpt above was cut from js/practice.js and js/module-practice.js by line number, not retyped. The lesson was written against rxflow cee72f1 and re-checked against f776a60, where every range still matches."
+      }
+    ]
   }
 ];
