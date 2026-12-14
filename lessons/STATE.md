@@ -15,8 +15,9 @@ A lesson is written, recorded and uploaded to a branch `coding/lesson-N`. It is 
 | 1 | 9 Dec 2026 | How the 16 JS files work | the loader → data → render pattern across the whole site | live on main |
 | 2 | 10 Dec 2026 | Google login, built step by step | tables, trigger, RLS, Google client, session, guard, callback, semester order | live on main |
 | 3 | 11 Dec 2026 | page-utils: the three functions every page leans on | loadScript, loadSemesterData, createOptionButton line by line | live on main, video https://youtu.be/zqb1q3YGJnc |
-| 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | text on `coding/lesson-4`; video recorded, 4 min 43 s, up on the Telegram channel (t.me/rxflowlessons/2), publishes 12 Dec |
-| 5 | 13 Dec 2026 | library.js: three levels of data, and every number written in one place | loadCatalog, the two stores a tick has to reach, groupLectures called twice, recordProgress and updateProgress, createDisclosure, openLibrary | text on `coding/lesson-5`; embedded video is the 3 min 44 s cut (t.me/rxflowlessons/3) because Telegram will not play the full 18 min 52 s cut in an embed (t.me/rxflowlessons/5, in the channel, too big for the widget); publishes 13 Dec |
+| 4 | 12 Dec 2026 | schedule.js: how a list of classes becomes a week of blocks | 0.75 pixels per minute, getCalendarRange, getDayLayout lanes, createEvent, the grid columns | live on main (023886c); video 4 min 43 s on the Telegram channel (t.me/rxflowlessons/2) |
+| 5 | 13 Dec 2026 | library.js: three levels of data, and every number written in one place | loadCatalog, the two stores a tick has to reach, groupLectures called twice, recordProgress and updateProgress, createDisclosure, openLibrary | live on main (b661fb7); embedded video is the 3 min 44 s cut (t.me/rxflowlessons/3) because Telegram will not play the full 18 min 52 s cut in an embed (t.me/rxflowlessons/5, in the channel, too big for the widget) |
+| 6 | 14 Dec 2026 | lecture.js: one lecture file, and the eight shapes it can hold | renderBlock's eight cases, renderTable, the two views and the questions that wait, showLecture's ?block= deep link, openLecture's resolution ladder | text re-cut against rxflow `cee72f1` on `candidate/lesson-6-14dec`, rebuilt on the lesson site's main at b661fb7; video 3 min 40 s (t.me/rxflowlessons/4) is the embed, recorded against the earlier build; publishes 14 Dec |
 
 Later lessons come from the same map: the renderers for the list pages (news, library, both now written), then the lecture page and the practice panel, then the pages that read the account once lesson 2's layer is in place.
 
@@ -26,6 +27,7 @@ Later lessons come from the same map: the renderers for the list pages (news, li
 - Lesson 3 sits at `3ccb49f` on `coding/lesson-3`, and `main` carries a revert (`fb64d2c`) that holds it back.
 - Lesson 4 is built on top of `coding/lesson-3`, because the lessons array is shared.
 - Lesson 5 is built on top of `coding/lesson-4`, for the same reason.
+- Lesson 6 is built on top of `coding/lesson-5`, for the same reason.
 
 ## Publishing a held lesson
 
@@ -67,6 +69,19 @@ See `tools/lesson-video/README.md`. In short: main generates eleven voice clips,
 - **The recorder is smoke-tested** on two segments with silent stand-in clips of the right length: frame counts came out exact and the frames were read back. The real clips have not arrived.
 - **Still to do:** record with main's clips, build, upload (unlisted, title set before saving), then the `video` field and the STATE row in the same commit. Publishes 13 Dec.
 - The code pages read from a clone of new-web at `f35001b`; the screenshots come from the recording copy of the site with the login guard patched out, which is never pushed.
+
+## Lesson 6, where it stands (14 Dec)
+
+- **The text is re-cut against the build he actually reads.** The lesson was first written against rxflow `f35001b`; on 13 Dec three commits landed on that repo's main, ending at `cee72f1` ("Release RxFlow study experience fixes and Library Progress"), and the page it teaches changed underneath it: `js/lecture.js` went from 328 lines to 574 and `lecture.html` from 115 to 46. All twelve original excerpts pointed at lines that no longer held that code, so the entry was re-cut against `cee72f1` and now has thirteen excerpts, each cut by line number with an assertion on its first and last line. Every one matches the file at `cee72f1`.
+- **What the new build changed in the teaching.** `renderBlock` still switches over the same eight block types the data holds, but two of them, `details` and `source`, now return null: their text is provenance and lands in a collapsed source note at the end of the lecture instead of printing where it sat. `showLecture` grew the loop that resolves each block and keeps the drawn elements in an array, which is what `?block=` and `?q=` use. The question bank is no longer guarded by a boolean flag but by a stored request (`request ??= displayQuestions()`), and the embedded mode class moved to `js/semester-navigation.js`, so `lecture.js` only sends the Escape message now.
+- **The numbers in the prose still hold**, recounted at `cee72f1`: 1,564 lecture files, 122 of them in 402, 161,969 paragraphs, 51,087 lists, 39,785 headings, 14,746 citations, 1,708 figures, 495 details, 436 tables, and exactly 2 callouts. The content files did not change in the merge, only the page that draws them.
+- **The video is the older build.** 3 min 40 s at t.me/rxflowlessons/4, recorded against `f35001b`, and it stays as it is. The closing note of the lesson says so in one line: the video was recorded against the earlier build and the line numbers in the text follow the current one. There is no full line-by-line cut for this lesson, unlike lesson 5.
+- **The entry is rebuilt on the lesson site's main** at b661fb7 on `candidate/lesson-6-14dec`, carrying the lesson-6 entry and this file only; the branch `coding/lesson-6` is stacked on `coding/lesson-5` and no longer applies to main. Publishes 14 Dec.
+
+## Lessons 4 and 5 need the same re-cut (noted 14 Dec)
+
+- Both are live and both were cut against `f35001b`. Against `cee72f1`, lesson 4 matches 0 of its 9 excerpts and lesson 5 matches 1 of its 10, because `js/schedule.js`, `js/library.js` and `js/library-catalog.js` all changed in the 13 Dec merge. Lesson 5 was already 3 of 10 off when it published on 13 Dec, against `0e8b241`.
+- The fix is the same shape as lesson 6: re-cut every excerpt against `cee72f1`, recheck the line counts in the prose, and correct any claim the new code contradicts. Their videos were recorded against the old build too, so each page needs the same one-line note lesson 6 now carries.
 
 ## Things that are easy to get wrong
 
