@@ -3836,5 +3836,547 @@ export const lessons = [
         "text": "Every excerpt above was cut from js/practice.js and js/module-practice.js by line number, not retyped. The lesson was written against rxflow cee72f1 and re-checked against f776a60, where every range still matches."
       }
     ]
+  },
+  {
+    "id": "lesson-8",
+    "day": 8,
+    "date": "16 Dec 2026",
+    "title": "search.js: a ten megabyte index, a prefix, and one paragraph out of a lecture",
+    "tagline": "Binary search over a sorted term list, BM25 over the postings, and a fetch that pulls the one block worth showing.",
+    "blocks": [
+      {
+        "type": "note",
+        "text": "The video for this lesson is coming, and it will be added to this same page when it is ready."
+      },
+      {
+        "type": "p",
+        "text": "js/search.js is 461 lines and it is loaded on seven of the site's pages, because the search box lives in the header. It never reads a lecture to answer a search. It reads an index that was built ahead of time, ranks what the index says, and only then fetches the lecture behind the handful of results it is about to show."
+      },
+      {
+        "type": "note",
+        "text": "The whole idea in one sentence: the index says where the words are and never what the sentence says, so ranking is arithmetic over numbers, and the text arrives later for the five results that earned a passage."
+      },
+      {
+        "type": "h",
+        "text": "What an index is here"
+      },
+      {
+        "type": "p",
+        "text": "One file per semester, content slash semester slash search-index.js, written by scripts/build-search-index.mjs. Ten of them exist. Together they hold 217,679 distinct terms, 973,529 postings, all 1,564 lectures and 7,880 question ids, and they weigh 10.3 MB: 502's index is 153 KB and 101's is 1.45 MB."
+      },
+      {
+        "type": "p",
+        "text": "The page keeps all of that in one object, and the object is the whole state of search."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 1-12",
+        "lines": [
+          "// Indexes are loaded on demand. Snippets enhance already usable links.",
+          "const SEARCH = {",
+          "  indexes: new Map(),      // semester -> index object",
+          "  loading: new Map(),      // semester -> promise",
+          "  query: \"\",",
+          "  results: [],",
+          "  active: -1,",
+          "  scope: \"semester\",       // \"semester\" or \"all\"",
+          "  run: 0,",
+          "  controller: null,",
+          "  timer: 0,",
+          "};"
+        ]
+      },
+      {
+        "type": "list",
+        "items": [
+          {
+            "term": "indexes",
+            "text": "a Map from semester to the loaded index, so a semester is parsed once per visit."
+          },
+          {
+            "term": "loading",
+            "text": "a Map from semester to the promise that is still fetching it. Two keystrokes a millisecond apart share one fetch."
+          },
+          {
+            "term": "run",
+            "text": "a counter, incremented on every new search. A slow answer from an older run compares its number and gives up."
+          },
+          {
+            "term": "controller",
+            "text": "the AbortController for the fetches of the current run, so cancelling stops the network, not just the drawing."
+          },
+          {
+            "term": "timer",
+            "text": "the debounce handle, which is why typing does not start a search per letter."
+          }
+        ]
+      },
+      {
+        "type": "h",
+        "text": "Step 1. Loaded on demand, once per semester"
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 18-35",
+        "lines": [
+          "async function loadSearchIndex(semester) {",
+          "  if (SEARCH.indexes.has(semester)) return SEARCH.indexes.get(semester);",
+          "  if (!SEARCH.loading.has(semester)) {",
+          "    const promise = loadScript(`content/${semester}/search-index.js?v=2`)",
+          "      .then(() => {",
+          "        const index = window.searchIndexBySemester?.[semester];",
+          "        if (!index) throw new Error(`No search index for ${semester}.`);",
+          "        SEARCH.indexes.set(semester, index);",
+          "        return index;",
+          "      })",
+          "      .catch((error) => {",
+          "        SEARCH.loading.delete(semester);",
+          "        throw error;",
+          "      });",
+          "    SEARCH.loading.set(semester, promise);",
+          "  }",
+          "  return SEARCH.loading.get(semester);",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The first line is the cache and the second is the promise. A semester already in indexes returns at once. A semester already being fetched returns the same promise instead of a second request. The catch deletes the promise so a failed load can be retried, which matters because a search that fails is a search you will try again. The version in the URL, v=2, is there to bust the browser cache the day the index format changes."
+      },
+      {
+        "type": "h",
+        "text": "Step 2. A prefix is a range in a sorted list"
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 37-53",
+        "lines": [
+          "// A prefix is a range in the sorted term list, so \"hyperthyro\" reaches",
+          "// hyperthyroidism without any stemming.",
+          "function termIndexes(terms, prefix) {",
+          "  let low = 0;",
+          "  let high = terms.length;",
+          "  while (low < high) {",
+          "    const mid = (low + high) >> 1;",
+          "    if (terms[mid] < prefix) low = mid + 1;",
+          "    else high = mid;",
+          "  }",
+          "  const found = [];",
+          "  for (let i = low; i < terms.length && found.length < 10; i++) {",
+          "    if (!terms[i].startsWith(prefix)) break;",
+          "    found.push(i);",
+          "  }",
+          "  return found;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "This is the whole reason the terms are sorted when the index is built. A binary search finds the first term that is not smaller than the prefix, then the loop walks forward while the term still starts with it, and stops at ten. So hyperthyro reaches hyperthyroidism without any stemming, and the cost is a walk over one narrow slice instead of a scan of 217,679 terms."
+      },
+      {
+        "type": "h",
+        "text": "Step 3. Ranking the lectures, BM25 in fifteen lines"
+      },
+      {
+        "type": "p",
+        "text": "BM25 is the scoring rule search engines have used since the nineties, and this is the whole of it."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 58-82",
+        "lines": [
+          "function rankLectures(index, query, limit) {",
+          "  const groups = searchWords(query).map((word) => termIndexes(index.terms, word));",
+          "  if (!groups.length) return [];",
+          "  const average = index.lectures.reduce((sum, lecture) => sum + lecture.words, 0) / (index.lectures.length || 1);",
+          "  const scores = new Map();",
+          "",
+          "  for (const group of groups) {",
+          "    if (!group.length) continue;",
+          "    const partial = new Map();",
+          "    for (const at of group) {",
+          "      const list = index.postings[at];",
+          "      const df = list.length / 2;",
+          "      const idf = Math.log(1 + (index.lectures.length - df + 0.5) / (df + 0.5));",
+          "      for (let i = 0; i < list.length; i += 2) {",
+          "        const lecture = list[i];",
+          "        const tf = list[i + 1];",
+          "        const length = index.lectures[lecture].words / average || 1;",
+          "        const weight = (idf * (tf * (K1 + 1))) / (tf + K1 * (1 - B + B * length));",
+          "        partial.set(lecture, (partial.get(lecture) || 0) + weight);",
+          "      }",
+          "    }",
+          "    for (const [lecture, score] of partial) {",
+          "      scores.set(lecture, (scores.get(lecture) || 0) + score / group.length);",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Read it as three ideas. The idf line says a word that appears in many lectures is worth less than a rare one. The tf part saturates: the fifth mention of a word adds much less than the first, and K1 controls how fast it flattens. The length part divides by how long the lecture is against the average, and B controls how much that matters, so a long lecture does not win by having more room to repeat itself. The postings are stored as flat pairs, id then count, which is why the loop steps by two."
+      },
+      {
+        "type": "p",
+        "text": "Then the title gets a thumb on the scale."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 84-95",
+        "lines": [
+          "  // A word in the title is worth more than the same word in a paragraph.",
+          "  const lowered = searchWords(query);",
+          "  for (const lecture of scores.keys()) {",
+          "    const title = index.lectures[lecture].title.toLowerCase();",
+          "    if (lowered.every((word) => title.includes(word))) scores.set(lecture, scores.get(lecture) * 1.8);",
+          "  }",
+          "",
+          "  return [...scores.entries()]",
+          "    .sort((a, b) => b[1] - a[1])",
+          "    .slice(0, limit)",
+          "    .map(([lecture, score]) => ({ kind: \"passage\", semester: index.semester, lecture: index.lectures[lecture], score }));",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A lecture whose title holds every word of the query is multiplied by 1.8. That is the difference between searching insulin and landing on a lecture called Insulin, rather than a lecture that mentions it forty times in the middle."
+      },
+      {
+        "type": "h",
+        "text": "Step 4. The questions, ranked more cheaply"
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 97-129",
+        "lines": [
+          "function rankMcqs(index, query, limit) {",
+          "  const { mcqs } = index;",
+          "  if (!mcqs || !mcqs.terms.length) return [];",
+          "  const groups = searchWords(query).map((word) => termIndexes(mcqs.terms, word));",
+          "  const scores = new Map();",
+          "  for (const group of groups) {",
+          "    if (!group.length) continue;",
+          "    for (const at of group) {",
+          "      const list = mcqs.postings[at];",
+          "      const df = list.length / 2;",
+          "      const idf = Math.log(1 + (mcqs.ids.length - df + 0.5) / (df + 0.5));",
+          "      for (let i = 0; i < list.length; i += 2) {",
+          "        const question = list[i];",
+          "        const tf = list[i + 1];",
+          "        scores.set(question, (scores.get(question) || 0) + (idf * tf) / (tf + K1) / group.length);",
+          "      }",
+          "    }",
+          "  }",
+          "  return [...scores.entries()]",
+          "    .sort((a, b) => b[1] - a[1])",
+          "    .slice(0, limit)",
+          "    .map(([question, score]) => ({",
+          "      kind: \"mcq\",",
+          "      semester: index.semester,",
+          "      question: mcqs.ids[question],",
+          "      module: mcqs.modules[question],",
+          "      written: mcqs.written[question],",
+          "      text: mcqs.texts[question],",
+          "      topic: mcqs.topics?.[question] ?? \"\",",
+          "      lecture: mcqs.lectures[question] >= 0 ? index.lectures[mcqs.lectures[question]] : null,",
+          "      score,",
+          "    }));",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The same idea with the length part taken out, because a question is short and its length says nothing useful. What comes back carries more than a score: the module, whether it is a written question, its text, its topic and the lecture it belongs to. That is what lets a result be labelled MCQ or Written and linked to the right page without a second lookup."
+      },
+      {
+        "type": "h",
+        "text": "Step 5. From a ranked lecture to one paragraph"
+      },
+      {
+        "type": "p",
+        "text": "A ranked lecture is only a title and a number. To show a passage, the page has to fetch the lecture and pick one block out of it."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 133-139",
+        "lines": [
+          "async function lectureBlocks(semester, id, signal) {",
+          "  const response = await fetch(`content/${semester}/lectures/${encodeURIComponent(id)}.js`, { signal });",
+          "  if (!response.ok) throw new Error(\"Lecture could not be loaded.\");",
+          "  const source = await response.text();",
+          "  const start = source.indexOf(\"{\");",
+          "  return JSON.parse(source.slice(start, source.lastIndexOf(\"}\") + 1)).blocks;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The lecture files are scripts that set a global, not JSON, so the text is sliced from the first brace to the last and parsed. That is the only place search reads the content of a lecture, and it happens after the ranking, for at most five results."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 143-164",
+        "lines": [
+          "function scoreBlock(text, query) {",
+          "  const tokens = text.toLowerCase().match(/[a-z0-9\\u0600-\\u06ff\\u0370-\\u03ff]{2,}/g) || [];",
+          "  const positions = new Map();",
+          "  tokens.forEach((token, at) => {",
+          "    for (const word of query) {",
+          "      if (token === word || token.startsWith(word)) {",
+          "        if (!positions.has(word)) positions.set(word, []);",
+          "        positions.get(word).push(at);",
+          "      }",
+          "    }",
+          "  });",
+          "  if (!positions.size) return null;",
+          "  const hits = [...positions.values()];",
+          "  const coverage = positions.size / query.length;",
+          "  let tightness = 0;",
+          "  if (positions.size > 1) {",
+          "    const flat = [];",
+          "    for (const list of hits) for (const at of list) flat.push(at);",
+          "    tightness = 1 / (Math.max(...flat) - Math.min(...flat) + 1);",
+          "  }",
+          "  return { coverage, tightness, density: tokens.length ? [...positions.values()].reduce((n, l) => n + l.length, 0) / Math.sqrt(tokens.length) : 0 };",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "scoreBlock measures three things about one block against the words you typed. Coverage is how many of your words appear at all, and it is the first thing that matters. Tightness is how close together they sit, so a paragraph with all three words in one sentence beats one that scatters them. Density is how often they appear for the block's length, which keeps a short block from losing to a long one by sheer size."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 166-182",
+        "lines": [
+          "function bestBlock(blocks, query, lecture) {",
+          "  const glyphs = new Map((lecture.glyphs ?? []).map(([code, value]) => [String.fromCodePoint(code), value]));",
+          "  let best = null;",
+          "  blocks.forEach((block, index) => {",
+          "    if (block.type === \"details\") return;",
+          "    const text = searchText(block, glyphs);",
+          "    if (!text) return;",
+          "    const score = scoreBlock(text, query);",
+          "    if (!score) return;",
+          "    if (!best || score.coverage > best.score.coverage ||",
+          "        (score.coverage === best.score.coverage && score.tightness > best.score.tightness) ||",
+          "        (score.coverage === best.score.coverage && score.tightness === best.score.tightness && score.density > best.score.density)) {",
+          "      best = { index, block, text, score };",
+          "    }",
+          "  });",
+          "  return best;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "bestBlock walks the lecture and keeps the winner, comparing coverage first, then tightness, then density, in that order. details blocks are skipped, which is the same decision lesson 6 met from the other side: their text is provenance and lives in the source note, not in the reading."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 184-203",
+        "lines": [
+          "function snippetNodes(text, query, radius = 90) {",
+          "  const lower = text.toLowerCase();",
+          "  const at = Math.max(0, lower.search(new RegExp(query.map(escapeRegExp).join(\"|\"), \"i\")));",
+          "  const from = Math.max(0, at - radius);",
+          "  const to = Math.min(text.length, at + radius * 2);",
+          "  const cut = (from > 0 ? \"…\" : \"\") + text.slice(from, to).replace(/\\s+/g, \" \").trim() + (to < text.length ? \"…\" : \"\");",
+          "  const pattern = new RegExp(\"(\" + query.map(escapeRegExp).join(\"|\") + \")\", \"gi\");",
+          "  const nodes = [];",
+          "  cut.split(pattern).forEach((part, index) => {",
+          "    if (!part) return;",
+          "    if (index % 2) {",
+          "      const mark = document.createElement(\"mark\");",
+          "      mark.textContent = part;",
+          "      nodes.push(mark);",
+          "    } else {",
+          "      nodes.push(document.createTextNode(part));",
+          "    }",
+          "  });",
+          "  return nodes;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "snippetNodes cuts a window around the first hit, ninety characters either side, and builds the result as real nodes, with a mark element around each matching word. Nothing is inserted as HTML, so a lecture cannot put markup into the search panel."
+      },
+      {
+        "type": "h",
+        "text": "Step 6. Where a result goes"
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 205-219",
+        "lines": [
+          "function resultLink(result) {",
+          "  const params = new URLSearchParams({ semester: result.semester });",
+          "  if (result.kind === \"mcq\") {",
+          "    params.set(\"mcq\", result.question);",
+          "    if (!result.lecture || result.written) {",
+          "      params.set(\"module\", result.module);",
+          "      return \"exam-practice.html?\" + params;",
+          "    }",
+          "  } else if (Number.isInteger(result.index)) {",
+          "    params.set(\"block\", result.index);",
+          "    params.set(\"q\", searchWords(SEARCH.query).join(\" \"));",
+          "  }",
+          "  params.set(\"id\", result.lecture.id);",
+          "  return \"lecture.html?\" + params;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A passage link carries the lecture id, the block index and the query words, which is exactly the pair lesson 6 taught: block scrolls to the paragraph, q marks the words inside it. A question link carries the mcq id, and when the question has no lecture of its own it goes to exam-practice with the module instead. Lesson 7's feed is the page on the other end of that link."
+      },
+      {
+        "type": "h",
+        "text": "Step 7. The interaction"
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 414-433",
+        "lines": [
+          "function initializeSearch() {",
+          "  const input = document.getElementById(\"header-search-input\");",
+          "  const panel = document.getElementById(\"search-results\");",
+          "  input.disabled = false;",
+          "  input.addEventListener(\"focus\", () => {",
+          "    // Warm the index on focus, not on page load: the library page stays as",
+          "    // fast as it was for anyone who never searches.",
+          "    void loadSearchIndex(searchSemester()).catch(() => {});",
+          "  });",
+          "",
+          "  input.addEventListener(\"input\", () => {",
+          "    cancelSearch();",
+          "    panel.replaceChildren();",
+          "    const value = input.value.trim();",
+          "    if (!searchWords(value).length) {",
+          "      closeSearch();",
+          "      return;",
+          "    }",
+          "    SEARCH.timer = setTimeout(() => void runSearch(value), 180);",
+          "  });"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The index is warmed when the box is focused, not when the page loads, so a page nobody searches stays as light as it was. Typing cancels the previous search, clears the panel, and waits 180 milliseconds before running, which is the difference between one request and eight."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 360-396",
+        "lines": [
+          "async function runSearch(query) {",
+          "  const panel = document.getElementById(\"search-results\");",
+          "  const words = searchWords(query);",
+          "  SEARCH.query = query;",
+          "  if (!panel || !words.length) {",
+          "    closeSearch();",
+          "    return;",
+          "  }",
+          "  cancelSearch();",
+          "  const run = SEARCH.run;",
+          "  SEARCH.controller = new AbortController();",
+          "  panel.hidden = false;",
+          "  panel.replaceChildren(Object.assign(document.createElement(\"p\"), { className: \"search-empty\", textContent: \"Searching…\" }));",
+          "  document.getElementById(\"header-search-input\")?.setAttribute(\"aria-expanded\", \"true\");",
+          "",
+          "  const queue = SEARCH.scope === \"all\" ? [...websiteSemesters] : [searchSemester()];",
+          "  const indexes = [];",
+          "  const failed = [];",
+          "  async function worker() {",
+          "    while (queue.length && run === SEARCH.run) {",
+          "      const semester = queue.shift();",
+          "      try { indexes.push(await loadSearchIndex(semester)); }",
+          "      catch { failed.push(semester); }",
+          "    }",
+          "  }",
+          "  await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));",
+          "  indexes.sort((a, b) => a.semester.localeCompare(b.semester));",
+          "  if (run !== SEARCH.run) return;",
+          "",
+          "  const lectures = indexes.flatMap((index) => rankLectures(index, query, 8)).sort((a, b) => b.score - a.score);",
+          "  const mcqs = indexes.flatMap((index) => rankMcqs(index, query, 4)).sort((a, b) => b.score - a.score);",
+          "  const results = [...lectures.slice(0, 8), ...mcqs.slice(0, 2)].sort((a, b) => b.score - a.score);",
+          "  SEARCH.results = results;",
+          "  SEARCH.active = -1;",
+          "  renderSearch(failed, indexes.length);",
+          "  await applyPassages(results, words, SEARCH.controller.signal);",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "runSearch is where the run counter earns its keep. It captures the number, and after every await it compares, so a slower older search cannot draw over a newer one. Three workers load the indexes in parallel. Eight passages and two questions are kept, then rendered, and only then are passages fetched for the top five."
+      },
+      {
+        "type": "code",
+        "file": "js/search.js · lines 328-358",
+        "lines": [
+          "function applyPassages(results, words, signal) {",
+          "  // Fetch the lectures that scored highest, in parallel, and pull one passage",
+          "  // out of each. A lecture that fails to load keeps its title and no passage.",
+          "  const seen = new Set();",
+          "  const targets = [];",
+          "  for (const result of results) {",
+          "    if (result.kind !== \"passage\" || seen.has(result.lecture.id)) continue;",
+          "    if (result.lecture.blocks > 1500) continue; // Retain its title link.",
+          "    seen.add(result.lecture.id);",
+          "    targets.push(result);",
+          "    if (targets.length === 5) break;",
+          "  }",
+          "  return Promise.all(targets.map(async (result) => {",
+          "    try {",
+          "      const blocks = await lectureBlocks(result.semester, result.lecture.id, signal);",
+          "      const best = bestBlock(blocks, words, result.lecture);",
+          "      if (best) {",
+          "        result.index = best.index;",
+          "        result.block = best.block;",
+          "        result.text = best.text;",
+          "        if (signal.aborted) return;",
+          "        const link = document.querySelectorAll(\".search-result\")[results.indexOf(result)];",
+          "        link.href = resultLink(result);",
+          "        link.querySelector(\".search-kind\").textContent = resultLabel(result);",
+          "        link.querySelector(\".search-passage\").replaceChildren(...snippetNodes(best.text, words));",
+          "      }",
+          "    } catch {",
+          "      // Leave the result without a passage; the link still opens the lecture.",
+          "    }",
+          "  }));",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "applyPassages fetches the highest ranked lectures in parallel and rewrites the link it already drew, rather than re-rendering the list. A lecture over 1,500 blocks is left with its title and no passage, because pulling a lecture that size to show one paragraph costs more than it gives. A lecture that fails to load keeps its link, which is why the comment says a snippet enhances a link that already works."
+      },
+      {
+        "type": "h",
+        "text": "What this lesson leaves for later"
+      },
+      {
+        "type": "p",
+        "text": "Two neighbours are outside this file. scripts/build-search-index.mjs is the generator, 218 lines, and it is where the glyph learning lives: a PDF font can store pituitary as a run of private-use characters, so the builder tries all 26 letters and keeps the mapping that turns the most broken words into words the rest of the corpus already uses. And searchWords, escapeRegExp and searchText, which this file calls on every keystroke, are in js/content-utils.js: the token pattern, the stop words, and the rule for turning a block into text."
+      },
+      {
+        "type": "check",
+        "items": [
+          "Say what the index stores and what it deliberately does not store.",
+          "Say why the terms are sorted, and what a prefix costs because of it.",
+          "Say what the two numbers in a posting are for.",
+          "Say the three measures scoreBlock compares, and why coverage comes first.",
+          "Say why a lecture with more than 1,500 blocks gets no passage."
+        ]
+      },
+      {
+        "type": "note",
+        "text": "Every excerpt above was cut from js/search.js by line number, not retyped. The lesson was written against rxflow f776a60 and re-checked against 1f18635, where the file is unchanged."
+      }
+    ]
   }
 ];
