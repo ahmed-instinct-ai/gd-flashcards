@@ -4849,7 +4849,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "Every excerpt above was cut from js/mcq-sets.js at rxflow 1f18635 by line number, not retyped."
+        "text": "Source: js/mcq-sets.js at rxflow 1f18635, every excerpt cut by line number, not retyped."
       }
     ]
   }
