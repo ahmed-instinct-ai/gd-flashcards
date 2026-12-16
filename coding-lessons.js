@@ -2095,7 +2095,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "The video was recorded against the earlier build, and the line numbers in the text follow the current one: every excerpt above was cut from js/schedule.js and js/news.js at cee72f1 by line number, not retyped. Where the recording and this page differ, the page is right: the news page went from 59 lines to 382 in the 13 Dec release, and a block now prints its times with the minutes (11:00 AM\u201312:00 PM, where the old code said 11 AM\u201312 PM)."
+        "text": "Source: js/schedule.js and js/news.js at rxflow cee72f1, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: both files have changed since, so these line numbers follow cee72f1 rather than the current build. The changes that matter for a reader: the news page went from 59 lines to 382 in the 13 Dec release, and a block now prints its times with the minutes (11:00 AM-12:00 PM, where the old code said 11 AM-12 PM). The video was recorded against an earlier build still; where the recording and this page differ, the page is right."
       }
     ]
   },
@@ -2606,7 +2606,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "The video was recorded against the earlier build, and the line numbers in the text follow the current one: every excerpt above was cut from js/library.js, js/library-catalog.js and js/progress.js at cee72f1 by line number, not retyped. Where the recording and this page differ, the page is right: the ticks lived in js/library-catalog.js when it was recorded, and a module row had two tabs where it now has three."
+        "text": "Source: js/library.js, js/library-catalog.js and js/progress.js at rxflow cee72f1, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: js/library.js has changed since, so these line numbers follow cee72f1 rather than the current build. The changes that matter for a reader: the ticks lived in js/library-catalog.js when the video was recorded, and a module row had two tabs where it now has three. The video was recorded against an earlier build still; where the recording and this page differ, the page is right."
       }
     ]
   },
@@ -3122,7 +3122,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "The video was recorded against the earlier build, and the line numbers in the text follow the current one: every excerpt above was cut from js/lecture.js at cee72f1 by line number, not retyped."
+        "text": "Source: js/lecture.js at rxflow cee72f1, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: the file has changed since, so these line numbers follow cee72f1 rather than the current build. The video was recorded against an earlier build still; where the recording and this page differ, the page is right."
       }
     ]
   },
@@ -3833,7 +3833,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "Every excerpt above was cut from js/practice.js and js/module-practice.js by line number, not retyped. The lesson was written against rxflow cee72f1 and re-checked against f776a60, where every range still matches."
+        "text": "Source: js/practice.js and js/module-practice.js at rxflow cee72f1, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: every range still matches."
       }
     ]
   },
@@ -4375,7 +4375,7 @@ export const lessons = [
       },
       {
         "type": "note",
-        "text": "Every excerpt above was cut from js/search.js by line number, not retyped. The lesson was written against rxflow f776a60 and re-checked against 1f18635, where the file is unchanged."
+        "text": "Source: js/search.js at rxflow f776a60, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: every range still matches."
       }
     ]
   }
