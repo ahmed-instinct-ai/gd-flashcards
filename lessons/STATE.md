@@ -20,6 +20,7 @@ A lesson is written, recorded and uploaded to a branch `coding/lesson-N`. It is 
 | 6 | 14 Dec 2026 | lecture.js: one lecture file, and the eight shapes it can hold | renderBlock's eight cases, renderTable, the two views and the questions that wait, showLecture's ?block= deep link, openLecture's resolution ladder | text re-cut against rxflow `cee72f1` on `candidate/lesson-6-14dec`, rebuilt on the lesson site's main at b661fb7; video 3 min 40 s (t.me/rxflowlessons/4) is the embed, recorded against the earlier build; publishes 14 Dec |
 | 7 | 15 Dec 2026 | practice.js: one question becomes a card, and your answer survives the page | renderQuestion's card, the reveal and its session rules, written questions, the duplicate-option repair, the lecture dialog and its history entry, saved answers and their legacy key, mixed practice keys, the chunked feed and the summary | text on `candidate/lesson-7-15dec`, cut against rxflow `cee72f1` and re-checked at `f776a60`; no video yet, so the page opens with one line saying the video is coming; publishes 15 Dec |
 | 8 | 16 Dec 2026 | search.js: a ten megabyte index, a prefix, and one paragraph out of a lecture | the SEARCH state, loadSearchIndex, prefix lookup by binary search, BM25 for lectures and a cheaper ranking for questions, block scoring and snippets, where a result links, and the debounced interaction | text on `candidate/lesson-8-16dec`, cut against rxflow `f776a60` and re-checked at `1f18635`; no video yet, so the page opens with one line saying the video is coming; publishes 16 Dec |
+| 9 | 17 Dec 2026 | mcq-sets.js: how a file name becomes a row you can study from | the kind tables and their order, setCleanName, one Arabic form and the phrase table, setKindOf's policy order, the noise rules and setEnglishTopic, readSetName with its overrides and fallbacks, describeQuestionSet's row key, and compareSets | text on `candidate/lesson-9-17dec`, cut against rxflow `1f18635`; no video yet, so the page opens with one line saying the video is coming; publishes 17 Dec |
 
 Later lessons come from the same map: the renderers for the list pages (news, library, both now written), then the lecture page and the practice panel, then the pages that read the account once lesson 2's layer is in place.
 
@@ -106,6 +107,13 @@ See `tools/lesson-video/README.md`. In short: main generates eleven voice clips,
 - **The numbers come from the indexes, counted at `f776a60`:** ten index files, 217,679 distinct terms, 973,529 postings, all 1,564 lectures, 7,880 question ids, 10.3 MB in total, from 502's 153 KB to 101's 1.45 MB. The index files did not change in the 16 Dec update. `js/search.js` is loaded by seven pages because the box is in the header.
 - **No video yet, and the page says so at the top**, the same one line lesson 7 carries.
 - **The lesson leans on two neighbours it does not teach:** `scripts/build-search-index.mjs` (218 lines, including the glyph learning) and the helpers in `js/content-utils.js` (`searchWords`, `escapeRegExp`, `searchText`).
+
+## Lesson 9, where it stands (16 Dec)
+
+- **The text is written against rxflow `1f18635`**, on `candidate/lesson-9-17dec` built on the lesson site's main at d83201c (the lesson-8 release). It teaches `js/mcq-sets.js` (370 lines), the largest file left uncovered and the one lesson 7 pointed at: the kind tables and their order, `setCleanName`, the Arabic normalisation and phrase table, `setKindOf`'s policy order, the noise rules and `setEnglishTopic`, `readSetName` with its override and fallbacks, `describeQuestionSet`'s row key, and `compareSets`.
+- **Fourteen excerpts, every one cut by line number** with an assertion on the range, and all fourteen verified against `1f18635` after the entry was generated.
+- **The numbers come from running the file against the banks**, not from guessing: 7,701 questions collapse to 144 distinct row keys, split 2,292 practice, 1,753 past, 1,359 training, 1,353 high-yield, 941 bank and 3 other; 2,353 questions carry a subtopic and 7,698 carry a source file.
+- **No video yet, and the page says so at the top**, the same one line lessons 7 and 8 carry.
 
 ## Things that are easy to get wrong
 

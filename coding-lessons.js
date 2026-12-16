@@ -4378,5 +4378,479 @@ export const lessons = [
         "text": "Source: js/search.js at rxflow f776a60, every excerpt cut by line number, not retyped. Re-checked on 16 Dec at 1f18635: every range still matches."
       }
     ]
+  },
+  {
+    "id": "lesson-9",
+    "day": 9,
+    "date": "17 Dec 2026",
+    "title": "mcq-sets.js: how a file name becomes a row you can study from",
+    "tagline": "Seven thousand seven hundred questions, a hundred and forty-four rows, and a naming rule that reads the source file instead of asking anyone to tag it.",
+    "blocks": [
+      {
+        "type": "note",
+        "text": "The video for this lesson is coming, and it will be added to this same page when it is ready."
+      },
+      {
+        "type": "p",
+        "text": "js/mcq-sets.js is 370 lines and it does one job: it turns a source file name into a row you can study from. Seven thousand seven hundred and one questions in the banks become 144 rows, each reading Subject · Topic with a chip that says what kind of set it is. Nobody tags a set by hand. The name of the file the questions came from is the data."
+      },
+      {
+        "type": "note",
+        "text": "The whole idea in one sentence: a set's name is a file name, and this file is the set of rules that turns that name into a subject, a topic, a kind and a year, consistently enough that two files naming the same set become one row."
+      },
+      {
+        "type": "h",
+        "text": "What a row is"
+      },
+      {
+        "type": "p",
+        "text": "A row is a label and a chip. The label is Subject · Topic, the chip is the kind, and the kind also decides the order the rows appear in, so the file starts with the two tables that define them."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 10-18",
+        "lines": [
+          "const SET_KIND_ORDER = [\"high-yield\", \"past\", \"practice\", \"bank\", \"training\", \"other\"];",
+          "const SET_KIND_LABEL = {",
+          "  \"high-yield\": \"High-yield\",",
+          "  past: \"Past exam\",",
+          "  practice: \"Practice\",",
+          "  bank: \"Bank\",",
+          "  training: \"Training\",",
+          "  other: \"\",",
+          "};"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Six kinds in a fixed order, and a label for five of them. other has no label, which is why a set that could not be read shows no chip at all rather than a chip that says other. In the current banks the questions fall out like this: 2,292 practice, 1,753 past, 1,359 training, 1,353 high-yield, 941 bank, and 3 other."
+      },
+      {
+        "type": "h",
+        "text": "Step 1. Clean the name before reading it"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 119-129",
+        "lines": [
+          "function setCleanName(raw) {",
+          "  const text = String(raw ?? \"\")",
+          "    .replace(/\\.(pdf|docx?|md|txt|jpe?g|png|webp)$/i, \"\")",
+          "    .replace(/_/g, \" \")",
+          "    .replace(/\\s+/g, \" \")",
+          "    .trim();",
+          "  // The Arabic sets are named \"<module> / <label>\"; the module is already the",
+          "  // panel, so only the label names the set.",
+          "  const folder = /[\\u0600-\\u06FF]/.test(text) && text.includes(\" / \");",
+          "  return folder ? text.split(\" / \").pop().trim() : text;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A file extension goes, underscores become spaces, whitespace collapses. The last rule is about the Arabic sets, which are named module slash label: the module is already the panel the row sits in, so only the label names the set. Everything after this function is working on a sentence rather than a file name."
+      },
+      {
+        "type": "h",
+        "text": "Step 2. One form for Arabic"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 131-139",
+        "lines": [
+          "// Arabic writes the same letter several ways; matching one spelling misses the",
+          "// others, so the text and the phrase table are compared in one form.",
+          "function setArabicForm(text) {",
+          "  return text",
+          "    .replace(/[\\u0653\\u0654\\u0655]/g, \"\")",
+          "    .replace(/[أإآ]/g, \"ا\")",
+          "    .replace(/[ىئ]/g, \"ي\")",
+          "    .replace(/ة/g, \"ه\");",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Arabic writes the same letter several ways: alef with a hamza above, below or none, alef maqsura against ya, ta marbuta against ha. Matching one spelling would miss the others, so the text and the phrase table are both pushed into one form before they are compared. It is the same class of problem as the symbol-font glyphs in the index builder, solved the other way round: normalise first, then match."
+      },
+      {
+        "type": "p",
+        "text": "The phrases themselves are a table of Arabic to English, longest first, so the longer phrase is matched before the single word inside it."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 75-92",
+        "lines": [
+          "const SET_ARABIC_PHRASES = [",
+          "  [\"امتحانات سنين فاتت\", \"Past exams\", \"past\"],",
+          "  [\"امتحان سنين فاتت\", \"Past exams\", \"past\"],",
+          "  [\"باست عملي ونظري\", \"Past practical and theoretical\", \"past\"],",
+          "  [\"مهمه بيجي منها\", \"Commonly asked\", \"high-yield\"],",
+          "  [\"مهم بيجي منها\", \"Commonly asked\", \"high-yield\"],",
+          "  [\"مهمه بتتكرر\", \"Repeated\", \"high-yield\"],",
+          "  [\"مهمه بتتتكرر\", \"Repeated\", \"high-yield\"],",
+          "  [\"أسئلة جامعة\", \"University questions\", \"\"],",
+          "  [\"اسئلة جامعة\", \"University questions\", \"\"],",
+          "  [\"ميدات سابقة\", \"Previous midterms\", \"\"],",
+          "  [\"مهمه جدا\", \"Very important\", \"high-yield\"],",
+          "  [\"مهم جدا\", \"Very important\", \"high-yield\"],",
+          "  [\"سنين فاتت\", \"Past exams\", \"past\"],",
+          "  [\"امتحانات\", \"Exams\", \"past\"],",
+          "  [\"امتحان\", \"Exam\", \"past\"],",
+          "  [\"مهمه\", \"Important\", \"high-yield\"],",
+          "  [\"مهم\", \"Important\", \"high-yield\"],"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Each row is a phrase, what it means, and optionally the kind it implies. A phrase that names the kind of set carries it, so the chip and the label cannot disagree."
+      },
+      {
+        "type": "h",
+        "text": "Step 3. The kind comes from the words"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 141-151",
+        "lines": [
+          "function setKindOf(text) {",
+          "  const lower = text.toLowerCase();",
+          "  // A trial or formative paper is practice, not a past exam.",
+          "  if (/trial|formative/.test(lower)) return \"practice\";",
+          "  if (/training|تدريب/.test(lower)) return \"training\";",
+          "  if (/👑|past\\s*exam|past\\s*paper|\\bfinal ex\\b|\\bmidterm ex\\b|\\bex\\s*20\\d{2}/.test(lower)) return \"past\";",
+          "  if (/\\bbank\\b|بنك/.test(lower)) return \"bank\";",
+          "  if (/⭐|high.?yield|important|\\bimp\\b|مهم/.test(lower)) return \"high-yield\";",
+          "  if (/\\bexams?\\b/.test(lower)) return \"past\";",
+          "  return \"practice\";",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Read it in order, because the order is the policy. A trial or a formative paper is practice, not a past exam, and that rule comes first for exactly that reason. Training next. Then the past-exam signals, including the crown the uploads use and the form ex 2024. Then bank. Then high-yield, which includes the star and the word important in either language. A bare exam word is past. Anything else is practice."
+      },
+      {
+        "type": "h",
+        "text": "Step 4. The topic is what is left after the noise"
+      },
+      {
+        "type": "p",
+        "text": "Most of the file is one question: which words in a name say what the set is about, and which are scaffolding. The scaffolding is built from every other table in the file, sorted longest first, so physiology is taken before physio."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 164-193",
+        "lines": [
+          "function setLetters(token) {",
+          "  return token.toLowerCase().replace(/[^a-z]/g, \"\");",
+          "}",
+          "",
+          "// A token made only of subject words, module codes and stop words says nothing",
+          "// about the topic: \"Physio.msk-2\" and \"Pharmacology\" both go.",
+          "function setTokenIsNoise(token) {",
+          "  if (token === \"&\" || token === \"/\") return false;",
+          "  if (!/[\\p{L}\\p{N}]/u.test(token)) return true;",
+          "  if (SET_CODE_NUMBER.test(token)) return true;",
+          "  const core = setLetters(token);",
+          "  // A word in another script (Arabic) is a topic word, not noise.",
+          "  if (!core) return !/\\p{L}/u.test(token);",
+          "  if (SET_SUBJECT_WORDS.has(core) || SET_STOP_WORDS.has(core) || SET_STAGE_WORDS.has(core)) return true;",
+          "  if (SET_CODE_WORDS.has(core)) return true;",
+          "  if (/^l\\d+$/.test(core)) return true;",
+          "  let rest = core;",
+          "  let changed = true;",
+          "  while (rest && changed) {",
+          "    changed = false;",
+          "    for (const part of SET_NOISE_PARTS) {",
+          "      if (rest.startsWith(part)) {",
+          "        rest = rest.slice(part.length);",
+          "        changed = true;",
+          "        break;",
+          "      }",
+          "    }",
+          "  }",
+          "  return rest === \"\";",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "A token is noise when it is a module code like MSK, a code with a number like msk101-1, a subject word, a stop word, a stage word, or a run of those glued together. That last case is the reason for the loop: Physio.msk-2 reduces to nothing once physiology and msk are stripped, so it never becomes a topic. A word in Arabic is never noise, because a script that is not Latin is carrying content."
+      },
+      {
+        "type": "p",
+        "text": "Then the name is walked once and every token is sorted into a bucket: subject, stage, the name of a doctor, or a topic word."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 199-227",
+        "lines": [
+          "  const tokens = cleaned.split(/\\s+/).filter(Boolean);",
+          "  const arabicWords = [];",
+          "  const latinWords = [];",
+          "  const stages = [];",
+          "  let subject = \"\";",
+          "  for (const token of tokens) {",
+          "    if (/^\\d/.test(token)) {",
+          "      // Keep the set's own year on a past exam, drop counts and upload stamps.",
+          "      if (kind === \"past\" && Number(token) === year) latinWords.push(String(year));",
+          "      continue;",
+          "    }",
+          "    const core = setLetters(token);",
+          "    if (SET_SUBJECT_LABELS[core]) {",
+          "      subject = subject || SET_SUBJECT_LABELS[core];",
+          "      continue;",
+          "    }",
+          "    if (SET_STAGE_WORDS.has(core)) {",
+          "      if (!stages.includes(core)) stages.push(core);",
+          "      continue;",
+          "    }",
+          "    if (setTokenIsNoise(token)) continue;",
+          "    // \"m.shaker\" is a name written with an initial; every part of it is one.",
+          "    const nameParts = token.toLowerCase().split(/[^a-z]+/).filter(Boolean);",
+          "    if (SET_NAME_WORDS.has(core) || (nameParts.length && nameParts.every(part => part.length === 1 || SET_NAME_WORDS.has(part)))) continue;",
+          "    if (/^[a-z]$/i.test(token)) continue;",
+          "    const word = token.replace(/^[-.,;:]+|[-.,;:]+$/g, \"\");",
+          "    if (/[\\u0600-\\u06FF]/.test(word)) arabicWords.push(word);",
+          "    else latinWords.push(word);",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Numbers are dropped unless they are the year of a past exam, which is kept because it is part of what the set is. A subject word sets the row's subject if the panel has none. Stage words are collected rather than printed. Doctor names go: abdelaziz, helal, shaker and the rest say where the set came from, not what it is about. And a name written in both scripts keeps the script that carries more of it."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 228-255",
+        "lines": [
+          "  // A name written in two scripts (\"فارما ... - Previous midterm questions\")",
+          "  // keeps the script that carries more of the name.",
+          "  const words = arabicWords.length && arabicWords.length >= latinWords.length ? arabicWords : latinWords;",
+          "  // \"Final exam questions\" reads as \"Final\", not \"Final exam\".",
+          "  const stage = stages.find(name => /^(final|midterm|mid|paper|papers)$/.test(name)) ?? stages[0] ?? \"\";",
+          "  const stageLabel = stage ? SET_STAGE_LABELS[stage] : \"\";",
+          "  const kept = words.filter(word => !SET_STAGE_WORDS.has(setLetters(word)));",
+          "  const seen = new Set();",
+          "  const unique = [];",
+          "  const arabicTopic = kept.some(word => /[\\u0600-\\u06FF]/.test(word));",
+          "  if (stageLabel && !arabicTopic) unique.push(stageLabel);",
+          "  for (const word of kept) {",
+          "    const key = word.toLowerCase();",
+          "    if (seen.has(key)) continue;",
+          "    seen.add(key);",
+          "    unique.push(word);",
+          "  }",
+          "  const topic = unique.join(\" \")",
+          "    .replace(/\\s+/g, \" \")",
+          "    .replace(/^[&/]+\\s*|\\s*[&/]+$/g, \"\")",
+          "    .replace(/\\s+(and|or|with)$/i, \"\")",
+          "    .trim();",
+          "  const spaced = topic.replace(/\\b([a-z])\\.\\s*(\\S)/gi, (all, initial, next) => `${initial.toUpperCase()}. ${next.toUpperCase()}`);",
+          "  return {",
+          "    topic: spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : \"\",",
+          "    subject,",
+          "  };",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The last part is presentation. A stage word becomes its label and leads the topic, so Final exam questions reads as Final. Duplicates go, a trailing and or with goes, and an initial in a name is capitalised properly. Then the topic is title-cased and returned with the subject."
+      },
+      {
+        "type": "h",
+        "text": "Step 5. The whole read, with the special cases"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 259-265",
+        "lines": [
+          "function describeSetName(raw) {",
+          "  const cacheKey = String(raw ?? \"\");",
+          "  if (SET_NAME_CACHE.has(cacheKey)) return SET_NAME_CACHE.get(cacheKey);",
+          "  const set = readSetName(cacheKey);",
+          "  SET_NAME_CACHE.set(cacheKey, set);",
+          "  return set;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "describeSetName is a cache in front of readSetName. The same file name is read once per page load, which matters because 7,698 of the 7,701 questions carry a source file and a panel groups hundreds of them."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 267-295",
+        "lines": [
+          "function readSetName(raw) {",
+          "  const override = SET_SOURCE_OVERRIDES[String(raw ?? \"\").trim()];",
+          "  const original = setCleanName(override?.name ?? raw);",
+          "  if (!original) return { kind: \"other\", topic: \"\", year: null, subject: \"\" };",
+          "  const index = (String(raw ?? \"\").match(/\\((\\d+)\\)/) ?? [])[1] ?? \"\";",
+          "  // Arabic phrases become their English meaning before anything else, so the",
+          "  // rest of the naming works on one language.",
+          "  let text = setArabicForm(original);",
+          "  let arabicLabel = \"\";",
+          "  let arabicKind = \"\";",
+          "  for (const [phrase, english, kind] of SET_ARABIC_PHRASES) {",
+          "    if (!text.includes(phrase)) continue;",
+          "    text = text.split(phrase).join(english ? ` ${english} ` : \" \");",
+          "    if (english && !arabicLabel) arabicLabel = english;",
+          "    if (kind && !arabicKind) arabicKind = kind;",
+          "  }",
+          "  text = text.replace(/\\s+/g, \" \").trim();",
+          "  const kind = arabicKind || setKindOf(text) || setKindOf(original);",
+          "  const year = setYearOf(original);",
+          "  if (override?.topic) return { kind, topic: override.topic, year, subject: setSubjectOf(text) };",
+          "  // Every \"Final question bank\" file is one bank, not one row per PDF.",
+          "  if (kind === \"bank\") {",
+          "    return {",
+          "      kind,",
+          "      topic: /\\bfinal\\b/i.test(text) ? \"Final question bank\" : \"Question bank\",",
+          "      year,",
+          "      subject: setSubjectOf(text),",
+          "    };",
+          "  }"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Inside, the override comes first: one upload has no readable name at all, so its kind and topic are given by hand, with the comment explaining which file it is. Then the Arabic phrases are translated before anything else, so the rest of the naming works in one language. The kind comes from the Arabic phrase if it named one, otherwise from the text, otherwise from the raw name. A question bank is special-cased so that every Final question bank file is one row rather than one row per PDF."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 296-311",
+        "lines": [
+          "  const fromText = setEnglishTopic(text, year, kind);",
+          "  let topic = fromText.topic;",
+          "  // An Arabic label beats a bare stage word left in the English part: the set",
+          "  // says \"past exams\" and the file only adds \"Metabolism\".",
+          "  if (arabicLabel && (!topic || /^(exam|midterm|final|paper)$/i.test(topic))) {",
+          "    topic = [arabicLabel, index].filter(Boolean).join(\" \");",
+          "  } else if (kind === \"past\" && /^(exam|paper)$/i.test(topic)) {",
+          "    topic = \"Past exams\";",
+          "  }",
+          "  if (topic) return { kind, topic, year, subject: fromText.subject };",
+          "  if (!/[\\p{L}]/u.test(text)) return { kind: \"other\", topic: \"Unnamed source\", year, subject: fromText.subject };",
+          "  // Nothing but a name was left, so the row says what kind of set it is.",
+          "  const fallback = { past: \"Past paper\", practice: \"Practice set\", training: \"Training set\", bank: \"Question bank\", \"high-yield\": \"Important questions\" }[kind] ?? \"Set\";",
+          "  const labelled = kind === \"past\" && year ? `${fallback} ${year}` : fallback;",
+          "  return { kind, topic: labelled, year, subject: fromText.subject };",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The rest is judgement, written down. An Arabic label beats a bare stage word left in the English part. A past exam whose topic came out as exam becomes Past exams. If nothing readable is left, the row says what kind of set it is: Past paper 2024, Practice set, Training set, Question bank, Important questions. A row that says Practice set is not a failure, it is the honest answer for a file named practice questions."
+      },
+      {
+        "type": "h",
+        "text": "Step 6. One question's set, and one row per set"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 323-344",
+        "lines": [
+          "function describeQuestionSet(question, fallbackSubject = \"\") {",
+          "  const subtopic = typeof question?.subtopic === \"string\" ? question.subtopic.trim() : \"\";",
+          "  const source = (question?.sources ?? []).find(src => typeof src?.file === \"string\" && src.file.trim())?.file ?? \"\";",
+          "  const fromSubtopic = subtopic ? describeSetName(subtopic) : null;",
+          "  const fromSource = source ? describeSetName(source) : null;",
+          "  const set = (fromSubtopic && fromSubtopic.topic ? fromSubtopic : fromSource ?? fromSubtopic) ??",
+          "    { kind: \"other\", topic: \"Set\", year: null, subject: \"\" };",
+          "  // The panel's subject covers a subject panel, and the source name covers the",
+          "  // module-level panel where the questions carry no lecture subject.",
+          "  const subject = fallbackSubject || set.subject || \"\";",
+          "  // Sets that read the same inside one subject are one row: two files that both",
+          "  // name themselves \"Midterm\" are the same set to study from.",
+          "  const topic = set.topic.toLowerCase() === \"training\" ? \"Training set\" : set.topic;",
+          "  return {",
+          "    kind: set.kind,",
+          "    topic,",
+          "    year: set.year,",
+          "    subject,",
+          "    // Only a past exam is told apart by its year; other kinds merge by name.",
+          "    key: `${subject}|${set.kind}|${set.kind === \"past\" ? set.year ?? \"\" : \"\"}|${topic.toLowerCase()}`,",
+          "  };",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "describeQuestionSet is what the practice panel calls, once per question. It prefers the question's own subtopic when that names the collection, and falls back to the source file. The subject comes from the panel first, then from the name. And the key is the important line: subject, kind, the year only when the kind is past, and the topic in lower case. Two files that both name themselves Midterm in the same subject are one row, because to a student they are the same set to study from. A past exam is the one kind told apart by its year."
+      },
+      {
+        "type": "h",
+        "text": "Step 7. The label, the chip, and the order"
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 346-354",
+        "lines": [
+          "function setChipLabel(kind, year) {",
+          "  const label = SET_KIND_LABEL[kind] ?? \"\";",
+          "  if (!label) return \"\";",
+          "  return kind === \"past\" && year ? `${label} ${year}` : label;",
+          "}",
+          "",
+          "function setLabel(subject, topic) {",
+          "  return subject && topic ? `${subject} · ${topic}` : topic || subject || \"\";",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "Two small functions with one rule between them: a chip only exists if the kind has a label, and a past exam's chip carries its year. The label joins subject and topic with a middle dot, and falls back to whichever one exists."
+      },
+      {
+        "type": "code",
+        "file": "js/mcq-sets.js · lines 356-370",
+        "lines": [
+          "// High-yield first, then past exams newest to oldest, then topic practice A to Z,",
+          "// then banks and training sets, and anything unnamed last.",
+          "function compareSets(first, second) {",
+          "  const firstOrder = SET_KIND_ORDER.indexOf(first.kind);",
+          "  const secondOrder = SET_KIND_ORDER.indexOf(second.kind);",
+          "  if (firstOrder !== secondOrder) return firstOrder - secondOrder;",
+          "  if (first.kind === \"past\" && first.year !== second.year) {",
+          "    if (!first.year) return 1;",
+          "    if (!second.year) return -1;",
+          "    return second.year - first.year;",
+          "  }",
+          "  const byTopic = String(first.topic).localeCompare(String(second.topic), \"en\", { sensitivity: \"base\" });",
+          "  if (byTopic) return byTopic;",
+          "  return second.questions.length - first.questions.length;",
+          "}"
+        ]
+      },
+      {
+        "type": "p",
+        "text": "The sort is the last decision and the most visible one. High-yield first, then past exams newest to oldest with the yearless ones last, then practice A to Z, then banks and training, then anything unnamed. Within one kind and one name the bigger set wins, because if two rows read the same, the one with more questions is the one you want."
+      },
+      {
+        "type": "h",
+        "text": "What this lesson leaves for later"
+      },
+      {
+        "type": "p",
+        "text": "The panel that draws these rows is the practice list lesson 7 taught: groupCollections calls describeQuestionSet for every question and groups by the key this file returns, and createCollectionRow draws the label and the chip. So this file decides what a row says, and that one decides where it sits."
+      },
+      {
+        "type": "check",
+        "items": [
+          "Say what a row's label is made of, and where each part comes from.",
+          "Say why the kind is decided before the topic, and what changes if it is not.",
+          "Say what makes a token noise, and give one name that reduces to nothing.",
+          "Say why the row key includes the year only for a past exam.",
+          "Say what the sort puts first and what it does with two rows that read the same."
+        ]
+      },
+      {
+        "type": "note",
+        "text": "Every excerpt above was cut from js/mcq-sets.js at rxflow 1f18635 by line number, not retyped."
+      }
+    ]
   }
 ];
