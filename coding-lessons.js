@@ -4852,5 +4852,293 @@ export const lessons = [
         "text": "Source: js/mcq-sets.js at rxflow 1f18635, every excerpt cut by line number, not retyped. Re-checked on 17 Dec at a629546: the file is unchanged, so every range still matches."
       }
     ]
+  },
+  {
+    "id": "lesson-10",
+    "day": 10,
+    "date": "18 Dec 2026",
+    "title": "content-utils.js: the rules search, cards and saved answers all share",
+    "tagline": "Seventy-seven stopwords, five patterns the extraction left behind, and one hash that keeps a saved answer attached to its question.",
+    "blocks": [
+      {
+        "type": "note",
+        "text": "The video for this lesson is coming, and it will be added to this same page when it is ready."
+      },
+      {
+        "type": "p",
+        "text": "js/content-utils.js is 101 lines with no DOM, no fetch and no state. Two tables, three constants and seven functions, and seven of the site's seventeen pages load it. js/search.js, js/practice.js, js/module-practice.js and js/lecture.js call into it as globals. Every lesson so far has been a page that draws something. This is the file those pages share."
+      },
+      {
+        "type": "h",
+        "text": "Seventy-seven words a search throws away"
+      },
+      {
+        "type": "p",
+        "text": "The first table is a stopword list. Nothing in it carries meaning in a search: they are the words that appear in every sentence, so a query made of them matches everything and ranks nothing."
+      },
+      {
+        "file": "js/content-utils.js · lines 1-11",
+        "lines": [
+          "const SEARCH_STOP = new Set([",
+          "  \"the\", \"of\", \"and\", \"for\", \"with\", \"are\", \"was\", \"were\", \"has\", \"have\",",
+          "  \"not\", \"but\", \"which\", \"can\", \"may\", \"been\", \"their\", \"there\", \"these\",",
+          "  \"those\", \"you\", \"your\", \"our\", \"they\", \"them\", \"than\", \"then\", \"also\",",
+          "  \"more\", \"most\", \"such\", \"when\", \"where\", \"how\", \"who\", \"what\", \"all\",",
+          "  \"any\", \"each\", \"other\", \"into\", \"over\", \"under\", \"between\", \"during\",",
+          "  \"within\", \"after\", \"before\", \"above\", \"below\", \"out\", \"up\", \"down\",",
+          "  \"only\", \"same\", \"some\", \"very\", \"its\", \"this\", \"that\", \"from\", \"will\",",
+          "  \"would\", \"should\", \"could\", \"does\", \"did\", \"one\", \"two\", \"use\", \"used\",",
+          "  \"using\", \"might\", \"must\", \"per\", \"via\", \"etc\",",
+          "]);"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Seventy-seven words in eleven lines. I ran the file against a real question from the banks: searchWords(\"What is the treatment of osteomyelitis in children?\") returns three terms, treatment, osteomyelitis and children. what, is, the, of and in are gone, three of them because they are in this set and two because they are shorter than three letters."
+      },
+      {
+        "type": "h",
+        "text": "Five lines that are navigation, not content"
+      },
+      {
+        "type": "p",
+        "text": "The second table is the opposite problem: text the extraction left in the lecture files that is not lecture text at all. A line like \"Slide 12 · Original PowerPoint\" would be indexed like prose and would win searches, because it repeats in every lecture that came from a deck."
+      },
+      {
+        "file": "js/content-utils.js · lines 13-22",
+        "lines": [
+          "// Lines the extraction left behind. They are navigation, not content, and",
+          "// they would otherwise win searches: there are 3,708 slide markers alone,",
+          "// all of them in 402.",
+          "const SKIP = [",
+          "  /^Slide \\d+ · Original PowerPoint$/i,",
+          "  /^No extractable slide text/i,",
+          "  /^Contains \\d+ visual element/i,",
+          "  /^Page \\d+$/i,",
+          "  /^Original extraction/i,",
+          "];"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "The comment in the file claims 3,708 slide markers. I checked that against the repo rather than trusting it: the pattern matches exactly 3,708 lines across the whole content tree, every one of them under content/402. The other four patterns cover the empty extraction notices and the page numbers."
+      },
+      {
+        "type": "h",
+        "text": "What counts as a word"
+      },
+      {
+        "file": "js/content-utils.js · lines 24-24",
+        "lines": [
+          "const WORDS = /[a-z0-9\\u0600-\\u06ff\\u0370-\\u03ff]{3,}/g;"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Three characters or more, and three alphabets: Latin letters and digits, the Arabic block, and the Greek block. That is why is and in never become search terms even though only one of them is in the stopword set. I ran a six-word Arabic question through it, the one that asks what the treatment of osteomyelitis is, and four terms came back: the two two-letter words were dropped by the length rule, not by the stopword list."
+      },
+      {
+        "type": "h",
+        "text": "questionKey: what a saved answer hangs on"
+      },
+      {
+        "type": "p",
+        "text": "Now the functions. The first one gives every question a stable identity, and the comment above it says why: the key has to survive an option being cleaned up and the bank being reordered, because it is what a saved answer is filed under."
+      },
+      {
+        "file": "js/content-utils.js · lines 26-36",
+        "lines": [
+          "// Stable keys survive option cleanup and bank reordering.",
+          "function questionKey(question) {",
+          "  if (question.id) return question.id;",
+          "  const text = String(question.question ?? \"\");",
+          "  let hash = 0x811c9dc5;",
+          "  for (let index = 0; index < text.length; index += 1) {",
+          "    hash ^= text.charCodeAt(index);",
+          "    hash = Math.imul(hash, 0x01000193) >>> 0;",
+          "  }",
+          "  return `q${hash.toString(16).padStart(8, \"0\")}`;",
+          "}"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "If the question already has an id, that is the key, and the banks are full of hand-written ones like msk1022_bone05_001. If it has none, the text of the question is hashed with FNV-1a: a 32-bit starting value, an xor and a multiply for every character, Math.imul to keep the multiply inside 32 bits, then the result written as eight hex characters. The osteomyelitis question above, with no id, becomes qacfc2ab8. The same text always produces the same key, so a saved answer survives a reload, and two different questions almost never collide."
+      },
+      {
+        "type": "h",
+        "text": "searchWords: the same rules, applied to a query"
+      },
+      {
+        "file": "js/content-utils.js · lines 38-48",
+        "lines": [
+          "function searchWords(text) {",
+          "  const out = [];",
+          "  const lower = text.toLowerCase();",
+          "  WORDS.lastIndex = 0;",
+          "  let match;",
+          "  while ((match = WORDS.exec(lower))) {",
+          "    const word = match[0];",
+          "    if (!SEARCH_STOP.has(word)) out.push(word);",
+          "  }",
+          "  return out;",
+          "}"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "The query goes through the same word pattern and the same stopword set as the document, which is the only way the two sides can be compared. The line that matters is WORDS.lastIndex = 0: WORDS is a single regular expression with the g flag defined at the top of the file, and a global regex remembers where it stopped. Without that reset, the second call would start in the middle of the string and quietly drop the first words of the query."
+      },
+      {
+        "type": "h",
+        "text": "blockText: the prose in a block, not its shape"
+      },
+      {
+        "type": "p",
+        "text": "A lecture block is an object with a type and a payload, and the search index needs the words a reader would see, not the object. This function walks the shapes the lecture files actually use."
+      },
+      {
+        "file": "js/content-utils.js · lines 50-68",
+        "lines": [
+          "// A block's own text, without the fields that are not prose.",
+          "function blockText(block) {",
+          "  const parts = [];",
+          "  for (const key of [\"text\", \"summary\", \"title\", \"caption\"]) {",
+          "    if (typeof block[key] === \"string\") parts.push(block[key]);",
+          "  }",
+          "  if (Array.isArray(block.items)) {",
+          "    for (const item of block.items) if (typeof item === \"string\") parts.push(item);",
+          "  }",
+          "  if (Array.isArray(block.nested)) {",
+          "    for (const group of block.nested) {",
+          "      if (Array.isArray(group)) parts.push(...group.filter((x) => typeof x === \"string\"));",
+          "    }",
+          "  }",
+          "  for (const values of [block.columns, ...(block.rows ?? [])]) {",
+          "    if (Array.isArray(values)) parts.push(...values.map(String));",
+          "  }",
+          "  return parts.join(\" \");",
+          "}"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Four named string fields first, then the items of a list, then the nested groups inside a list, then table columns and every row, stringified. Everything else is dropped. A small block with a text, a title and two items gives back \"Intro T one two\". The obvious shortcut, JSON.stringify on the block, would have put the field names and the braces into the index, and every search for table would match every block that has one."
+      },
+      {
+        "type": "h",
+        "text": "Two small guards"
+      },
+      {
+        "file": "js/content-utils.js · lines 70-72",
+        "lines": [
+          "function escapeRegExp(value) {",
+          "  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\");",
+          "}"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Thirteen characters that mean something in a regular expression, escaped so they can be used literally. This is the one function in the file that is not exported at the bottom, and it does not need to be: js/lecture.js builds its highlight pattern with it at line 368, and js/search.js uses it twice to mark a match inside a snippet."
+      },
+      {
+        "file": "js/content-utils.js · lines 74-80",
+        "lines": [
+          "function searchText(block, glyphs) {",
+          "  if (block.type === \"details\" || block.type === \"source\") return \"\";",
+          "  const text = blockText(block).trim();",
+          "  if (!text || SKIP.some(pattern => pattern.test(text))) return \"\";",
+          "  if (!glyphs?.size) return text;",
+          "  return Array.from(text, ch => glyphs.get(ch) ?? ch).join(\"\");",
+          "}"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "searchText is the gate the index goes through. Two block types are skipped outright, details and source, because a collapsed panel and a citation are not what someone is searching for. Empty text is dropped, and so is anything matching the five skip patterns. Then the glyph map is applied: Arabic presentation forms in the lecture files are mapped back to ordinary letters, so a word typed on a normal keyboard matches the same word copied out of a PDF."
+      },
+      {
+        "type": "h",
+        "text": "resolvePlacements: one question in two seats"
+      },
+      {
+        "type": "p",
+        "text": "Some exams repeat a question with the options in a different order. Storing it twice would mean two copies that can drift, so the second copy points at the first and only keeps what is different about its placement."
+      },
+      {
+        "file": "js/content-utils.js · lines 84-93",
+        "lines": [
+          "function resolvePlacements(bank) {",
+          "  const originals = new Map(bank.map(q => [q.id, q]));",
+          "  return bank.map(q => {",
+          "    if (!q.sameQuestionAs) return q;",
+          "    const source = originals.get(q.sameQuestionAs);",
+          "    const order = q.optionOrder ?? source.options.map(option => option.id);",
+          "    const options = order.map((letter, index) => ({",
+          "      id: source.options[index].id,",
+          "      text: source.options.find(option => option.id === letter).text",
+          "    }));"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Thirteen questions in the banks carry that pointer, two in semester 102 and eleven in 201, and the eleven in 201 also carry an optionOrder, which is the order their options appear in that exam. The originals map is built from the whole bank before the loop runs, so a question can point at one that comes later in the file. With no optionOrder, the source's own order is used."
+      },
+      {
+        "file": "js/content-utils.js · lines 94-98",
+        "lines": [
+          "    return {",
+          "      ...q, question: source.question, options,",
+          "      correctOptionId: options[order.indexOf(source.correctOptionId)].id",
+          "    };",
+          "  });"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "The returned object takes the question text and the rebuilt options from the source, and keeps everything else about the placement. The last line is the one that would be easy to get wrong: the correct answer is stored by option id, and the ids no longer line up once the order changes, so it is looked up in the new order before it is written. In a three-option example where the source answer is B, a placement with the order C, A, B comes back with correctOptionId C."
+      },
+      {
+        "type": "h",
+        "text": "The last line"
+      },
+      {
+        "file": "js/content-utils.js · lines 101-101",
+        "lines": [
+          "if (typeof module !== \"undefined\") module.exports = { resolvePlacements, searchWords, questionKey, searchText, blockText };"
+        ],
+        "type": "code"
+      },
+      {
+        "type": "p",
+        "text": "Five names exported, and only when module exists, which is how a Node script can require this file for a test. In the browser there is no module, the guard is false, and the functions are plain globals, which is exactly how the other files reach them."
+      },
+      {
+        "type": "check",
+        "items": [
+          "77 stopwords, and a query keeps only its long meaningful words",
+          "5 skip patterns, and 3,708 slide markers they catch, all in 402",
+          "3 characters minimum, Latin, Arabic and Greek",
+          "FNV-1a over the question text when there is no id: qacfc2ab8",
+          "lastIndex reset, or a global regex eats the start of the next query",
+          "details and source blocks never reach the index",
+          "13 placements share a question, 11 of them with a reordered option list"
+        ]
+      },
+      {
+        "type": "note",
+        "text": "Source: js/content-utils.js at rxflow a629546, every excerpt cut by line number, not retyped."
+      }
+    ]
   }
 ];
